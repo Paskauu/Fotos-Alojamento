@@ -11,11 +11,13 @@ Gere um registro fotográfico em PowerPoint no navegador. O aplicativo não envi
 
 ## Uso offline e privacidade
 
-No site hospedado, abra o endereço com internet e aguarde **Pronto para uso offline**. Sem internet, reabra o mesmo endereço no mesmo navegador e perfil. Se o cache for limpo ou ficar indisponível, reconecte-se e reabra o endereço para preparar o uso offline novamente. O endereço definitivo ainda não foi publicado; acompanhe a [issue #8](https://github.com/Paskauu/Fotos-Alojamento/issues/8).
+Abra o [Fotos Alojamento](https://paskauu.github.io/Fotos-Alojamento/) com internet no primeiro acesso e aguarde **Pronto para uso offline**. Sem internet, reabra o mesmo endereço no mesmo navegador e perfil. Se o cache for limpo ou ficar indisponível, reconecte-se e reabra o site para preparar o uso offline novamente.
 
 O cache guarda somente os arquivos estáticos do site. Fechar a aba descarta o rascunho, mas não apaga o arquivo baixado. O navegador pode avisar antes de fechar e manter seu próprio histórico de downloads. O `.pptx` inclui as fotos originais, que podem conter metadados como data ou localização GPS. A hospedagem é separada: o [GitHub Pages informa que registra o IP das visitas para segurança](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages).
 
 ## Desenvolvimento
+
+O código é mantido em `main`. O GitHub Pages publica a raiz de `gh-pages`, que recebe apenas a versão auditada dos arquivos estáticos e suas licenças, além de `.nojekyll`. Atualizar `main` não publica o site automaticamente.
 
 Sirva os arquivos estáticos por `localhost` para teste ou por HTTPS, de preferência no subcaminho do site. Uma pasta completa também pode ser aberta por `file://`, sem verificação de integridade dos recursos nem preparação do endereço hospedado para uso offline. O aplicativo não exige instalação de dependências.
 
