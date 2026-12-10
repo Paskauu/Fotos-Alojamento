@@ -2,7 +2,10 @@
 
 const desenho = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const apresentacao = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+const relacionamentosOffice = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const mimePowerPoint = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const rotulos = { 'conforme': 'Conformes', 'nao-conforme': 'Não conformes' };
+const totalFotos = fotos => `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}`;
 
 function formatarDataLocal(data) {
   const doisDigitos = numero => String(numero).padStart(2, '0');
@@ -59,32 +62,98 @@ function encaixarFoto(slide, largura, altura) {
   tamanho.setAttribute('cy', novaAltura);
 }
 
-function montarPowerPoint(empresa, localizacao, data, foto) {
+function preencherSlideDeFotos(slide, layer) {
+  preencherMarcadores(slide, {
+    'Conformes': rotulos[layer.tipo],
+    '{{LOCALIZACAO}}': layer.localizacao,
+    '{{TOTAL}}': totalFotos(layer.fotos),
+  }, '{{LOCALIZACAO}}');
+
+  if (layer.tipo === 'nao-conforme') {
+    for (const forma of slide.getElementsByTagNameNS(apresentacao, 'sp')) {
+      const nome = forma.getElementsByTagNameNS(apresentacao, 'cNvPr')[0].getAttribute('name');
+      if (nome === 'Classificação' || nome === 'Faixa do rodapé') {
+        forma.getElementsByTagNameNS(desenho, 'srgbClr')[0].setAttribute('val', 'A51D43');
+      }
+    }
+  }
+
+  const [foto] = layer.fotos;
+  encaixarFoto(slide, foto.largura, foto.altura);
+}
+
+function montarPowerPoint(empresa, data, layers) {
   const { unzipSync, zipSync, strFromU8, strToU8 } = fflate;
   const partes = unzipSync(Uint8Array.from(atob(modeloPowerPointBase64), caractere => caractere.charCodeAt(0)));
   const parser = new DOMParser();
   const serializer = new XMLSerializer();
 
-  function editarSlide(numero, editar) {
-    const parte = `ppt/slides/slide${numero}.xml`;
-    const slide = parser.parseFromString(strFromU8(partes[parte]), 'application/xml');
-    if (slide.querySelector('parsererror')) throw new Error(`Slide ${numero} inválido no modelo.`);
-    editar(slide);
-    partes[parte] = strToU8(serializer.serializeToString(slide));
+  function lerXml(parte) {
+    const xml = parser.parseFromString(strFromU8(partes[parte]), 'application/xml');
+    if (xml.querySelector('parsererror')) throw new Error(`XML inválido no modelo: ${parte}`);
+    return xml;
   }
 
-  editarSlide(1, slide => preencherMarcadores(slide, {
+  function guardarXml(parte, xml) {
+    partes[parte] = strToU8(serializer.serializeToString(xml));
+  }
+
+  const caminhoCapa = 'ppt/slides/slide1.xml';
+  const capa = lerXml(caminhoCapa);
+  preencherMarcadores(capa, {
     '{{EMPRESA}}': empresa,
     '{{DATA}}': formatarDataLocal(data),
-  }, '{{EMPRESA}}'));
-  editarSlide(2, slide => {
-    preencherMarcadores(slide, { '{{LOCALIZACAO}}': localizacao, '{{TOTAL}}': '1 foto' }, '{{LOCALIZACAO}}');
-    encaixarFoto(slide, foto.largura, foto.altura);
+  }, '{{EMPRESA}}');
+  guardarXml(caminhoCapa, capa);
+
+  const caminhoApresentacao = 'ppt/presentation.xml';
+  const caminhoRels = 'ppt/_rels/presentation.xml.rels';
+  const caminhoTipos = '[Content_Types].xml';
+  const documento = lerXml(caminhoApresentacao);
+  const rels = lerXml(caminhoRels);
+  const tipos = lerXml(caminhoTipos);
+  const listaSlides = documento.getElementsByTagNameNS(apresentacao, 'sldIdLst')[0];
+  const [, idOriginal, idEncerramento] = listaSlides.children;
+  const relOriginal = rels.querySelector('[Target="slides/slide2.xml"]');
+  const tipoOriginal = tipos.querySelector('[PartName="/ppt/slides/slide2.xml"]');
+  const modeloSlide = lerXml('ppt/slides/slide2.xml');
+  const modeloRels = lerXml('ppt/slides/_rels/slide2.xml.rels');
+
+  // A capa e o encerramento continuam apontando para as partes originais do modelo.
+  layers.forEach((layer, indice) => {
+    const numero = indice === 0 ? 2 : indice + 3;
+    const nomeSlide = `slide${numero}.xml`;
+    const caminhoSlide = `ppt/slides/${nomeSlide}`;
+    if (indice > 0) {
+      const idSlide = idOriginal.cloneNode(true);
+      const idRel = `rIdLayer${numero}`;
+      idSlide.setAttribute('id', Number(idEncerramento.getAttribute('id')) + indice);
+      idSlide.setAttributeNS(relacionamentosOffice, 'r:id', idRel);
+      listaSlides.insertBefore(idSlide, idEncerramento);
+
+      const rel = relOriginal.cloneNode(true);
+      rel.setAttribute('Id', idRel);
+      rel.setAttribute('Target', `slides/${nomeSlide}`);
+      rels.documentElement.append(rel);
+
+      const tipo = tipoOriginal.cloneNode(true);
+      tipo.setAttribute('PartName', `/${caminhoSlide}`);
+      tipos.documentElement.append(tipo);
+    }
+
+    const slide = modeloSlide.cloneNode(true);
+    const relsSlide = modeloRels.cloneNode(true);
+    preencherSlideDeFotos(slide, layer);
+    const nomeFoto = `layer${numero}.jpg`;
+    relsSlide.querySelector('[Target="../media/image2.jpg"]').setAttribute('Target', `../media/${nomeFoto}`);
+    partes[`ppt/media/${nomeFoto}`] = [layer.fotos[0].bytes, { level: 0 }];
+    guardarXml(caminhoSlide, slide);
+    guardarXml(`ppt/slides/_rels/${nomeSlide}.rels`, relsSlide);
   });
 
-  // O JPEG neutro é usado apenas pelo espaço de foto do segundo slide.
-  const jpeg = 'ppt/media/image2.jpg';
-  if (!partes[jpeg]) throw new Error('O espaço para a foto está ausente no modelo.');
-  partes[jpeg] = [foto.bytes, { level: 0 }];
+  delete partes['ppt/media/image2.jpg'];
+  guardarXml(caminhoApresentacao, documento);
+  guardarXml(caminhoRels, rels);
+  guardarXml(caminhoTipos, tipos);
   return new Blob([zipSync(partes)], { type: mimePowerPoint });
 }

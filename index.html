@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; img-src blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/fflate-0.8.2.umd.js"></script>
@@ -17,32 +17,99 @@
   </header>
   <main class="container">
     <h1>Gerar PowerPoint</h1>
-    <p>Monte um registro fotográfico com capa, um slide Conformes e encerramento. A geração funciona sem internet e seus dados não são enviados.</p>
+    <p>Monte o registro fotográfico da vistoria. As layers viram slides entre a capa e o encerramento. Seus dados não são enviados.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate>
-      <p>Todos os campos são obrigatórios.</p>
-      <div class="campo">
+      <div class="campo campo-empresa">
         <label for="empresa">Empresa</label>
-        <input id="empresa" name="company" type="text" required>
+        <input id="empresa" name="company" type="text" required aria-describedby="status">
       </div>
-      <fieldset>
-        <legend>Slide de fotos: Conformes</legend>
-        <div class="campo">
-          <label for="localizacao">Localização</label>
-          <input id="localizacao" name="place" type="text" required>
-        </div>
-        <div class="campo">
-          <label for="foto">Foto</label>
-          <input id="foto" name="jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" aria-describedby="foto-ajuda" required>
-          <p id="foto-ajuda" class="apoio">Selecione um arquivo JPEG (.jpg ou .jpeg).</p>
-        </div>
-      </fieldset>
+      <div class="montagem">
+        <section aria-labelledby="layers-titulo">
+          <div class="acoes">
+            <h2 id="layers-titulo">Layers de slides</h2>
+            <button id="adicionar-slide" class="secundario" type="button">Adicionar slide</button>
+          </div>
+          <p id="layers-vazio" class="vazio">Nenhuma layer adicionada.</p>
+          <p class="apoio">Arraste pela alça ou use Subir e Descer para mudar a ordem.</p>
+          <ol id="layers" aria-labelledby="layers-titulo"></ol>
+          <p id="ordem-status" class="apoio" role="status" aria-atomic="true"></p>
+        </section>
+        <section aria-labelledby="previa-titulo">
+          <h2 id="previa-titulo">Prévia do PowerPoint</h2>
+          <p id="previa-vazio" class="vazio">Adicione uma layer para ver a prévia do slide.</p>
+          <div id="previa"></div>
+          <div id="navegacao" class="acoes" hidden>
+            <button id="anterior" class="secundario" type="button">Anterior</button>
+            <p id="posicao" role="status" aria-atomic="true"></p>
+            <button id="proxima" class="secundario" type="button">Próxima</button>
+          </div>
+        </section>
+      </div>
       <div class="acoes">
-        <button type="submit">Gerar PowerPoint</button>
+        <button id="gerar" type="submit">Gerar PowerPoint</button>
         <p id="status" role="status" aria-atomic="true"></p>
       </div>
       <p class="apoio">O rascunho não é salvo. Guarde o arquivo baixado antes de sair.</p>
     </form>
   </main>
+
+  <dialog id="layer-dialog" aria-labelledby="layer-titulo">
+    <h2 id="layer-titulo">Adicionar slide</h2>
+    <form id="layer-form" autocomplete="off" novalidate>
+      <div class="montagem">
+        <div class="campos">
+          <fieldset aria-describedby="erro-layer">
+            <legend>Classificação</legend>
+            <label class="radio" data-tipo="conforme"><input id="tipo-conforme" type="radio" name="tipo" value="conforme" required> Conforme</label>
+            <label class="radio" data-tipo="nao-conforme"><input id="tipo-nao-conforme" type="radio" name="tipo" value="nao-conforme" required> Não conforme</label>
+          </fieldset>
+          <div class="campo">
+            <label for="localizacao">Localização</label>
+            <input id="localizacao" name="place" type="text" required aria-describedby="erro-layer">
+          </div>
+          <div class="campo">
+            <label for="foto">Foto JPEG</label>
+            <input id="foto" name="jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" aria-describedby="foto-ajuda erro-layer">
+            <p id="foto-ajuda" class="apoio">Selecione um arquivo .jpg ou .jpeg.</p>
+            <p id="foto-atual" class="apoio"></p>
+          </div>
+        </div>
+        <section aria-labelledby="previa-edicao-titulo">
+          <h3 id="previa-edicao-titulo">Prévia da layer</h3>
+          <div id="previa-edicao"></div>
+        </section>
+      </div>
+      <p id="erro-layer" role="status" aria-atomic="true"></p>
+      <div class="acoes">
+        <button id="salvar-layer" type="submit">Adicionar layer</button>
+        <button id="cancelar-layer" class="secundario" type="button">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="excluir-dialog" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
+    <h2 id="excluir-titulo">Excluir layer?</h2>
+    <p id="excluir-descricao">A layer será removida da montagem. O arquivo original não será apagado.</p>
+    <div class="acoes">
+      <button id="cancelar-exclusao" class="secundario" type="button" autofocus>Cancelar</button>
+      <button id="confirmar-exclusao" class="excluir" type="button">Excluir layer</button>
+    </div>
+  </dialog>
+
+  <template id="modelo-previa">
+    <div class="slide-previa">
+      <header>
+        <p>Alojamentos</p>
+        <p class="previa-tipo"></p>
+        <p class="previa-localizacao"></p>
+      </header>
+      <div class="previa-galeria">
+        <img alt="Foto do alojamento" hidden>
+        <p class="previa-sem-foto">Nenhuma foto selecionada.</p>
+      </div>
+      <footer><span>DB-VGR</span><span class="previa-total"></span></footer>
+    </div>
+  </template>
 </body>
 </html>
