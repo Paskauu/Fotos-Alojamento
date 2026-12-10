@@ -19,8 +19,8 @@
   </header>
   <main class="container">
     <h1>Gerar PowerPoint</h1>
-    <p>Monte o registro fotográfico da vistoria. As layers viram slides entre a capa e o encerramento. Seus dados não são enviados.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" data-versao="c020d241bdbd9ef0da664f2d3dd15b2df12f4ba8da6009984d17c555c9aa8d5a">Uso offline ainda não confirmado. Reconecte-se à internet e reabra este endereço antes de sair da rede.</p>
+    <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" data-versao="2fedf42163c3165d8db21148cb872a20f5dcc5d21f423ff25020f9c7f982f19a">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate>
       <div class="campo campo-empresa">
@@ -29,16 +29,16 @@
       </div>
       <div class="montagem">
         <section aria-labelledby="layers-titulo">
-          <div class="acoes">
+          <div class="acoes cabecalho-lista">
             <h2 id="layers-titulo">Layers de slides</h2>
             <button id="adicionar-slide" class="secundario" type="button">Adicionar slide</button>
           </div>
-          <p id="layers-vazio" class="vazio">Nenhuma layer adicionada.</p>
-          <p class="apoio">Arraste pela alça ou use Subir e Descer para mudar a ordem.</p>
-          <ol id="layers" aria-labelledby="layers-titulo"></ol>
+          <p id="layers-vazio" class="vazio">Nenhuma layer adicionada</p>
+          <p id="ordem-ajuda" class="apoio" hidden>Arraste pela alça ou use Subir e Descer para mudar a ordem.</p>
+          <ol id="layers" aria-labelledby="layers-titulo" role="list"></ol>
           <p id="ordem-status" class="apoio" role="status" aria-atomic="true"></p>
         </section>
-        <section aria-labelledby="previa-titulo">
+        <section class="painel-previa" aria-labelledby="previa-titulo">
           <h2 id="previa-titulo">Prévia do PowerPoint</h2>
           <p id="previa-vazio" class="vazio">Adicione uma layer para ver a prévia do slide.</p>
           <div id="previa"></div>
@@ -74,19 +74,19 @@
           <div class="campo">
             <label for="foto">Anexar fotos</label>
             <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="foto-ajuda erro-layer">
-            <p id="foto-ajuda" class="apoio">Anexe JPEG e PNG em uma ou mais seleções. Para mais de 14 fotos, adicione outro slide.</p>
+            <p id="foto-ajuda" class="apoio">Até 14 fotos JPEG ou PNG por slide. Para mais fotos, adicione outro slide.</p>
             <p id="erro-layer" role="status" aria-atomic="true"></p>
             <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
             <ol id="fotos-lista" aria-label="Fotos anexadas" role="list"></ol>
             <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
           </div>
         </div>
-        <section aria-labelledby="previa-edicao-titulo">
+        <section class="painel-previa" aria-labelledby="previa-edicao-titulo">
           <h3 id="previa-edicao-titulo">Prévia da layer</h3>
           <div id="previa-edicao"></div>
         </section>
       </div>
-      <div class="acoes">
+      <div class="acoes acoes-editor">
         <button id="salvar-layer" type="submit">Adicionar layer</button>
         <button id="cancelar-layer" class="secundario" type="button">Cancelar</button>
       </div>
@@ -95,7 +95,7 @@
 
   <dialog id="excluir-dialog" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
     <h2 id="excluir-titulo">Excluir layer?</h2>
-    <p id="excluir-descricao">A layer será removida da montagem. O arquivo original não será apagado.</p>
+    <p id="excluir-descricao">O slide sai da montagem. As fotos originais ficam onde estão.</p>
     <div class="acoes">
       <button id="cancelar-exclusao" class="secundario" type="button" autofocus>Cancelar</button>
       <button id="confirmar-exclusao" class="excluir" type="button">Excluir layer</button>
@@ -111,10 +111,11 @@
       </header>
       <div class="previa-galeria">
         <div class="previa-fotos"></div>
-        <p class="previa-sem-foto">Nenhuma foto selecionada.</p>
+        <p class="previa-sem-foto">Nenhuma foto selecionada</p>
       </div>
       <footer><span>DB-VGR</span><span class="previa-total"></span></footer>
     </div>
+    <p class="previa-legenda" aria-hidden="true"><strong></strong><span></span><span></span></p>
   </template>
 </body>
 </html>

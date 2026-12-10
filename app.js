@@ -61,6 +61,7 @@ function montarPrevia(seletor) {
   const painel = buscar(seletor);
   painel.append(buscar('#modelo-previa').content.cloneNode(true));
   const slide = painel.firstElementChild;
+  const [tipoLegivel, localLegivel, totalLegivel] = painel.lastElementChild.children;
   const textoTipo = slide.querySelector('.previa-tipo');
   const local = slide.querySelector('.previa-localizacao');
   const galeria = slide.querySelector('.previa-fotos');
@@ -93,9 +94,9 @@ function montarPrevia(seletor) {
     }
     semFoto.hidden = !!fotos?.length;
     slide.dataset.tipo = layer?.tipo || '';
-    textoTipo.textContent = rotulos[layer?.tipo] || 'Classificação';
-    local.textContent = layer?.localizacao || 'Localização';
-    total.textContent = totalFotos(layer?.fotos || []);
+    tipoLegivel.textContent = textoTipo.textContent = rotulos[layer?.tipo] || 'Classificação';
+    localLegivel.textContent = local.textContent = layer?.localizacao || 'Localização';
+    totalLegivel.textContent = total.textContent = totalFotos(layer?.fotos || []);
     return imagens;
   };
 }
@@ -163,6 +164,7 @@ function renderizarLayers() {
   });
   lista.replaceChildren(linhas);
   buscar('#layers-vazio').hidden = layers.length > 0;
+  buscar('#ordem-ajuda').hidden = layers.length < 2;
   atualizarSelecao();
 }
 
@@ -289,7 +291,7 @@ async function anexarLote(rascunho, arquivos) {
       fotos.push(await lerFoto(arquivo));
     } catch {
       if (edicao === rascunho && editor.open) {
-        indicarErro(seletorFotos, erroLayer, `Lote não anexado: “${arquivo.name}” não é um JPEG ou PNG válido.`);
+        indicarErro(seletorFotos, erroLayer, `Lote não anexado: “${arquivo.name}” não é um JPEG ou PNG válido. Selecione novamente sem esse arquivo.`);
       }
       return;
     }
