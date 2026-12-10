@@ -72,6 +72,7 @@ fieldset .campo + .campo { margin-top: 1rem; }
 legend { padding-inline: .5rem; }
 label, legend { font-weight: 600; }
 .apoio { font-size: .875rem; }
+#offline-status { margin-top: .5rem; }
 
 input, button { font: inherit; }
 
