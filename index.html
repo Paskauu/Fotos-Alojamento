@@ -69,10 +69,13 @@
             <input id="localizacao" name="place" type="text" required aria-describedby="erro-layer">
           </div>
           <div class="campo">
-            <label for="foto">Foto JPEG</label>
-            <input id="foto" name="jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" aria-describedby="foto-ajuda erro-layer">
-            <p id="foto-ajuda" class="apoio">Selecione um arquivo .jpg ou .jpeg.</p>
-            <p id="foto-atual" class="apoio"></p>
+            <label for="foto">Anexar fotos</label>
+            <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="foto-ajuda erro-layer">
+            <p id="foto-ajuda" class="apoio">Anexe JPEG e PNG em uma ou mais seleções. Para mais de 14 fotos, adicione outro slide.</p>
+            <p id="erro-layer" role="status" aria-atomic="true"></p>
+            <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
+            <ol id="fotos-lista" aria-label="Fotos anexadas" role="list"></ol>
+            <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
           </div>
         </div>
         <section aria-labelledby="previa-edicao-titulo">
@@ -80,7 +83,6 @@
           <div id="previa-edicao"></div>
         </section>
       </div>
-      <p id="erro-layer" role="status" aria-atomic="true"></p>
       <div class="acoes">
         <button id="salvar-layer" type="submit">Adicionar layer</button>
         <button id="cancelar-layer" class="secundario" type="button">Cancelar</button>
@@ -105,7 +107,7 @@
         <p class="previa-localizacao"></p>
       </header>
       <div class="previa-galeria">
-        <img alt="Foto do alojamento" hidden>
+        <div class="previa-fotos"></div>
         <p class="previa-sem-foto">Nenhuma foto selecionada.</p>
       </div>
       <footer><span>DB-VGR</span><span class="previa-total"></span></footer>

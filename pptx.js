@@ -44,22 +44,62 @@ function ajustarTexto(trecho) {
   }
 }
 
-function encaixarFoto(slide, largura, altura) {
-  const fotos = slide.getElementsByTagNameNS(apresentacao, 'pic');
-  if (fotos.length !== 1) throw new Error('O modelo deve ter exatamente um espaço para a foto.');
-  const transformacao = fotos[0].getElementsByTagNameNS(desenho, 'xfrm')[0];
-  const inicio = transformacao.getElementsByTagNameNS(desenho, 'off')[0];
-  const tamanho = transformacao.getElementsByTagNameNS(desenho, 'ext')[0];
-  const larguraQuadro = Number(tamanho.getAttribute('cx'));
-  const alturaQuadro = Number(tamanho.getAttribute('cy'));
-  const escala = Math.min(larguraQuadro / largura, alturaQuadro / altura);
-  const novaLargura = Math.max(1, Math.round(largura * escala));
-  const novaAltura = Math.max(1, Math.round(altura * escala));
+function medida(forma, tag) {
+  return forma.getElementsByTagNameNS(desenho, 'xfrm')[0].getElementsByTagNameNS(desenho, tag)[0];
+}
 
-  inicio.setAttribute('x', Number(inicio.getAttribute('x')) + Math.round((larguraQuadro - novaLargura) / 2));
-  inicio.setAttribute('y', Number(inicio.getAttribute('y')) + Math.round((alturaQuadro - novaAltura) / 2));
-  tamanho.setAttribute('cx', novaLargura);
-  tamanho.setAttribute('cy', novaAltura);
+function posicionar(forma, x, y) {
+  const inicio = medida(forma, 'off');
+  inicio.setAttribute('x', x);
+  inicio.setAttribute('y', y);
+}
+
+function preencherGaleria(slide, relsSlide, fotos, numero, partes) {
+  const xs = [457200, 2078566, 3699933, 5321300, 6942666, 8564033, 10185400];
+  const ys = [1701800, 3886200];
+  const propriedades = forma => forma.getElementsByTagNameNS(apresentacao, 'cNvPr')[0];
+  const quadroOriginal = [...slide.getElementsByTagNameNS(apresentacao, 'sp')]
+    .find(forma => propriedades(forma).getAttribute('name') === 'Quadro da foto');
+  const imagemOriginal = slide.getElementsByTagNameNS(apresentacao, 'pic')[0];
+  const relOriginal = relsSlide.querySelector('[Target="../media/image2.jpg"]');
+  const tamanhoQuadro = medida(quadroOriginal, 'ext');
+  const larguraQuadro = Number(tamanhoQuadro.getAttribute('cx'));
+  const alturaQuadro = Number(tamanhoQuadro.getAttribute('cy'));
+
+  fotos.forEach((foto, i) => {
+    const quadro = quadroOriginal.cloneNode(true);
+    const imagem = imagemOriginal.cloneNode(true);
+    const rel = relOriginal.cloneNode(true);
+    const x = xs[i % xs.length];
+    const y = ys[Math.floor(i / xs.length)];
+    const escala = Math.min(larguraQuadro / foto.largura, alturaQuadro / foto.altura);
+    const largura = Math.max(1, Math.round(foto.largura * escala));
+    const altura = Math.max(1, Math.round(foto.altura * escala));
+    const posicao = i + 1;
+    const idRel = `rIdFoto${posicao}`;
+    const extensao = foto.formato === 'png' ? 'png' : 'jpg';
+    const nomeFoto = `layer${numero}-foto${posicao}.${extensao}`;
+
+    posicionar(quadro, x, y);
+    posicionar(imagem, x + Math.round((larguraQuadro - largura) / 2), y + Math.round((alturaQuadro - altura) / 2));
+    const tamanho = medida(imagem, 'ext');
+    tamanho.setAttribute('cx', largura);
+    tamanho.setAttribute('cy', altura);
+    propriedades(quadro).setAttribute('id', 12 + 2 * i);
+    propriedades(quadro).setAttribute('name', `Quadro da foto ${posicao}`);
+    propriedades(imagem).setAttribute('id', 13 + 2 * i);
+    propriedades(imagem).setAttribute('name', `Foto ${posicao}`);
+    imagem.getElementsByTagNameNS(desenho, 'blip')[0].setAttributeNS(relacionamentosOffice, 'r:embed', idRel);
+    imagemOriginal.before(quadro, imagem);
+
+    rel.setAttribute('Id', idRel);
+    rel.setAttribute('Target', `../media/${nomeFoto}`);
+    relsSlide.documentElement.append(rel);
+    partes[`ppt/media/${nomeFoto}`] = [foto.bytes, { level: 0 }];
+  });
+  quadroOriginal.remove();
+  imagemOriginal.remove();
+  relOriginal.remove();
 }
 
 function preencherSlideDeFotos(slide, layer) {
@@ -77,9 +117,6 @@ function preencherSlideDeFotos(slide, layer) {
       }
     }
   }
-
-  const [foto] = layer.fotos;
-  encaixarFoto(slide, foto.largura, foto.altura);
 }
 
 function montarPowerPoint(empresa, data, layers) {
@@ -144,9 +181,7 @@ function montarPowerPoint(empresa, data, layers) {
     const slide = modeloSlide.cloneNode(true);
     const relsSlide = modeloRels.cloneNode(true);
     preencherSlideDeFotos(slide, layer);
-    const nomeFoto = `layer${numero}.jpg`;
-    relsSlide.querySelector('[Target="../media/image2.jpg"]').setAttribute('Target', `../media/${nomeFoto}`);
-    partes[`ppt/media/${nomeFoto}`] = [layer.fotos[0].bytes, { level: 0 }];
+    preencherGaleria(slide, relsSlide, layer.fotos, numero, partes);
     guardarXml(caminhoSlide, slide);
     guardarXml(`ppt/slides/_rels/${nomeSlide}.rels`, relsSlide);
   });

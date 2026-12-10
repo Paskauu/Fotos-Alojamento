@@ -77,8 +77,8 @@ label, legend { font-weight: 600; }
 }
 
 .vazio { padding: .75rem; background: var(--vale-superficie); }
-#layers { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-#layers:empty, #foto-atual:empty { display: none; }
+#layers, #fotos-lista { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+#layers:empty, #fotos-lista:empty { display: none; }
 [role="status"]:empty { position: absolute; }
 
 #layers li {
@@ -91,7 +91,7 @@ label, legend { font-weight: 600; }
 }
 
 #layers li:has([aria-current="true"]) { border-color: var(--vale-verde); background: var(--vale-superficie); }
-#layers li.destino { outline: 2px dashed var(--vale-verde); }
+li.destino { outline: 2px dashed var(--vale-verde); }
 #layers li > :not(.alca) { grid-column: 2; min-width: 0; }
 #layers li .acoes { gap: .375rem; }
 #layers li .acoes button { padding-inline: .5rem; }
@@ -100,6 +100,20 @@ label, legend { font-weight: 600; }
 [data-tipo="nao-conforme"] { --cor-tipo: var(--cereja); }
 .classificacao[data-tipo="nao-conforme"] { color: var(--cereja); }
 #layers [data-acao="selecionar"] { text-align: left; overflow-wrap: anywhere; }
+
+#fotos-lista li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .375rem;
+  padding: .25rem;
+  border: 1px solid var(--vale-divisoria);
+  border-radius: var(--vale-raio-controle);
+}
+#fotos-lista .alca { grid-row: auto; }
+#fotos-lista img { width: 2rem; height: 2.25rem; object-fit: contain; background: var(--vale-superficie); }
+#fotos-lista button { min-width: 2.75rem; padding-inline: .25rem; }
+.nome-foto { font-size: .875rem; overflow-wrap: anywhere; }
 
 #previa, #previa-edicao { padding: .5rem; background: var(--vale-superficie); }
 .slide-previa {
@@ -121,10 +135,16 @@ label, legend { font-weight: 600; }
   border-top: 1px solid var(--vale-divisoria);
   background: var(--vale-superficie);
 }
-.previa-galeria img {
+.previa-fotos {
   position: absolute;
-  left: 3.75%; top: 3.3%;
-  width: 12.71%; height: 44.69%;
+  inset: 3.3% 0 0 3.75%;
+  display: grid;
+  grid-template-columns: repeat(7, 13.2%);
+  grid-template-rows: repeat(2, 46.2%);
+  gap: 2.65% .61%;
+}
+.previa-fotos img {
+  width: 100%; height: 100%;
   object-fit: contain;
   background: var(--vale-divisoria);
 }
@@ -196,8 +216,13 @@ dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 #excluir-dialog { max-width: 28rem; }
 #excluir-dialog p { margin-block: .75rem; }
 #erro-layer { color: var(--cereja); }
-#foto-atual { overflow-wrap: anywhere; }
+
 
 @media (max-width: 760px) {
   .montagem { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  #fotos-lista li { grid-template-columns: auto auto minmax(0, 1fr); }
+  #fotos-lista .acoes { grid-column: 2 / -1; }
 }
