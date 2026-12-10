@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const cssAndScripts = ['styles.css', 'vendor/fflate-0.8.2.umd.js', 'template/modelo.js', 'pptx.js', 'app.js', 'offline.js'];
+const cssAndScripts = ['styles.css', 'vendor/fflate-0.8.2.umd.js', 'vendor/jpeg-js-0.4.4.js', 'template/modelo.js', 'pptx.js', 'offline.js', 'app.js'];
 const files = ['index.html', ...cssAndScripts, 'sw.js'];
 const digest = (bytes, encoding) => createHash('sha256').update(bytes).digest(encoding);
 const integrity = bytes => `sha256-${digest(bytes, 'base64')}`;
@@ -15,6 +15,19 @@ export function release(source) {
   const token = /(<p id="offline-status"[^>]*\bdata-versao=")[^"]+("[^>]*>)/g;
   assert.equal([...html.matchAll(token)].length, 1);
   const assets = Object.fromEntries(cssAndScripts.map(path => [path, integrity(source.get(path))]));
+  const vistos = new Set();
+  html = html.replace(/(<(?:link rel="stylesheet" href|script src)="([^"]+)" integrity=")[^"]+("[^>]*>)/g,
+    (_, inicio, path, fim) => {
+      assert.ok(Object.hasOwn(assets, path) && !vistos.has(path), `dependência inesperada ou duplicada: ${path}`);
+      vistos.add(path);
+      return inicio + assets[path] + fim;
+    });
+  assert.deepEqual([...vistos], cssAndScripts);
+  const loaders = [...html.matchAll(/<script id="shell-loader">([\s\S]*?)<\/script>/g)];
+  const csp = /(\bscript-src 'self' file: ')sha256-[^']+(';)/g;
+  assert.equal(loaders.length, 1);
+  assert.equal([...html.matchAll(csp)].length, 1);
+  html = html.replace(csp, `$1${integrity(loaders[0][1])}$2`);
   const version = digest(JSON.stringify([html.replace(token, '$1PENDENTE$2'), assets]), 'hex');
   html = html.replace(token, `$1${version}$2`);
   const manifest = { 'index.html': integrity(html), ...assets };

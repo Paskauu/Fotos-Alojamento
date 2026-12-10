@@ -3,15 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; worker-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'sha256-TwJddDE5pniBBbIOF9WMPck8eFbVWzHYscxYJRiiM5E='; style-src 'self' file:; worker-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Gerar PowerPoint | Fotos Alojamento</title>
-  <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:,">
-  <script defer src="vendor/fflate-0.8.2.umd.js"></script>
-  <script defer src="template/modelo.js"></script>
-  <script defer src="pptx.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="offline.js"></script>
+  <template id="shell-assets">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-2llv9qGLRHRI4HDb5Umox+/rFXG1H68wgP/DF0trnog=">
+    <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
+    <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-o/F1/W9i0UKq2U072Q86ML5OB2uvm2pvoxyOhNnUqp8="></script>
+    <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
+    <script src="pptx.js" integrity="sha256-znJqWsUwsmFQnbEIm4orJ4Jj6W29TDp1vwmZvJR9hIM="></script>
+    <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
+    <script src="app.js" integrity="sha256-WhTyen8Grj/PhFoCterpYMHAloXj0zcuDOgn5q72zAM="></script>
+  </template>
 </head>
 <body>
   <header class="topo">
@@ -20,9 +23,10 @@
   <main class="container">
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" data-versao="2fedf42163c3165d8db21148cb872a20f5dcc5d21f423ff25020f9c7f982f19a">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="91587e902db7a2dd4cc3844fd4be3c7b589f15aaca1e34eae11a392d4b9e2bfa">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
-    <form id="vistoria" autocomplete="off" novalidate>
+    <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
         <label for="empresa">Empresa</label>
         <input id="empresa" name="company" type="text" required aria-describedby="status">
@@ -117,5 +121,29 @@
     </div>
     <p class="previa-legenda" aria-hidden="true"><strong></strong><span></span><span></span></p>
   </template>
+  <script id="shell-loader">
+    (() => {
+      const recursos = [...document.querySelector('#shell-assets').content.children];
+      const app = recursos.pop();
+      function carregar(recurso) {
+        return new Promise((resolver, rejeitar) => {
+          const tag = document.createElement(recurso.localName);
+          for (const { name, value } of recurso.attributes) {
+            // O navegador não verifica SRI em recursos file://.
+            if (name !== 'integrity' || location.protocol !== 'file:') tag.setAttribute(name, value);
+          }
+          tag.async = false;
+          tag.onload = resolver;
+          tag.onerror = rejeitar;
+          document.head.append(tag);
+        });
+      }
+      Promise.all(recursos.map(carregar)).then(() => carregar(app)).catch(() => {
+        document.querySelector('#shell-status').textContent = location.protocol === 'file:'
+          ? 'Não foi possível carregar o aplicativo. Confira se todos os arquivos da cópia local estão juntos.'
+          : 'Não foi possível carregar uma versão completa do aplicativo. Reconecte-se e recarregue este endereço.';
+      });
+    })();
+  </script>
 </body>
 </html>

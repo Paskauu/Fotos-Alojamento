@@ -1,6 +1,6 @@
 'use strict';
 
-(() => {
+function iniciarOffline() {
   const status = document.querySelector('#offline-status');
   const versao = status.dataset.versao;
   const indisponivel = status.textContent;
@@ -46,4 +46,4 @@
   for (const evento of ['pageshow', 'focus', 'online', 'offline']) window.addEventListener(evento, verificar);
   verificar();
   workers.register(script, { updateViaCache: 'none' }).catch(verificar);
-})();
+}

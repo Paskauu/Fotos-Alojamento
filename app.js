@@ -49,6 +49,11 @@ async function lerFoto(arquivo) {
   if (!jpeg && !png) throw new Error('Formato incompatível.');
   const final = jpeg ? [0xff, 0xd9] : [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
   if (!final.every((byte, i) => bytes.at(i - final.length) === byte)) throw new Error('Imagem incompleta.');
+  // O navegador pode completar um scan interrompido com pixels cinza, mesmo com EOI válido.
+  if (jpeg) window['jpeg-js'].decode(bytes, {
+    tolerantDecoding: false, useTArray: true, formatAsRGBA: false,
+    maxResolutionInMP: 100, maxMemoryUsageInMB: 512,
+  });
   const formato = jpeg ? 'jpeg' : 'png';
   const blob = new Blob([bytes], { type: `image/${formato}` });
   const imagem = await createImageBitmap(blob);
@@ -61,7 +66,8 @@ function montarPrevia(seletor) {
   const painel = buscar(seletor);
   painel.append(buscar('#modelo-previa').content.cloneNode(true));
   const slide = painel.firstElementChild;
-  const [tipoLegivel, localLegivel, totalLegivel] = painel.lastElementChild.children;
+  const legenda = painel.lastElementChild;
+  const [tipoLegivel, localLegivel, totalLegivel] = legenda.children;
   const textoTipo = slide.querySelector('.previa-tipo');
   const local = slide.querySelector('.previa-localizacao');
   const galeria = slide.querySelector('.previa-fotos');
@@ -69,6 +75,8 @@ function montarPrevia(seletor) {
   const total = slide.querySelector('.previa-total');
   const imagens = new Map();
   let fotosAtuais;
+  const ajustarLegenda = () => legenda.toggleAttribute('data-local-truncada', local.scrollWidth > local.clientWidth);
+  new ResizeObserver(ajustarLegenda).observe(local);
 
   return layer => {
     painel.hidden = !layer;
@@ -97,6 +105,7 @@ function montarPrevia(seletor) {
     tipoLegivel.textContent = textoTipo.textContent = rotulos[layer?.tipo] || 'Classificação';
     localLegivel.textContent = local.textContent = layer?.localizacao || 'Localização';
     totalLegivel.textContent = total.textContent = totalFotos(layer?.fotos || []);
+    ajustarLegenda();
     return imagens;
   };
 }
@@ -234,6 +243,11 @@ function renderizarFotos() {
   contagemFotos.textContent = `${edicao.fotos.length} de ${limiteFotos} fotos`;
 }
 
+function focarFoto(foto, passo) {
+  const linha = listaFotos.children[edicao.fotos.indexOf(foto)];
+  (linha.querySelector(`[data-passo="${passo}"]:enabled`) || linha.querySelector('button:enabled')).focus();
+}
+
 function moverFoto(origem, destino, passo) {
   if (!edicao || origem === destino) return;
   const fotos = [...edicao.fotos];
@@ -241,8 +255,7 @@ function moverFoto(origem, destino, passo) {
   fotos.splice(destino, 0, foto);
   edicao.fotos = fotos;
   renderizarFotos();
-  const linha = listaFotos.children[destino];
-  (linha.querySelector(`[data-passo="${passo}"]:enabled`) || linha.querySelector('button:enabled')).focus();
+  focarFoto(foto, passo);
   statusFotos.textContent = `Foto movida para a posição ${destino + 1} de ${fotos.length}.`;
 }
 
@@ -297,10 +310,22 @@ async function anexarLote(rascunho, arquivos) {
     }
     if (edicao !== rascunho || !editor.open) return;
   }
-  rascunho.fotos = [...rascunho.fotos, ...fotos];
+  const anteriores = rascunho.fotos;
+  const ativo = document.activeElement;
+  const foco = listaFotos.contains(ativo) && ativo.matches('button[data-passo]')
+    ? anteriores[[...listaFotos.children].indexOf(ativo.closest('li'))]
+    : undefined;
+  rascunho.fotos = [...anteriores, ...fotos];
+  try {
+    renderizarFotos();
+  } catch (erro) {
+    rascunho.fotos = anteriores;
+    renderizarFotos();
+    throw erro;
+  }
   seletorFotos.removeAttribute('aria-invalid');
   erroLayer.textContent = '';
-  renderizarFotos();
+  if (foco) focarFoto(foco, ativo.dataset.passo);
 }
 
 seletorFotos.addEventListener('change', async () => {
@@ -308,15 +333,23 @@ seletorFotos.addEventListener('change', async () => {
   seletorFotos.value = '';
   if (!edicao || !arquivos.length) return;
   const rascunho = edicao;
-  const leitura = Promise.resolve(rascunho.leitura).then(() => anexarLote(rascunho, arquivos));
+  const leitura = Promise.resolve(rascunho.leitura).then(() => anexarLote(rascunho, arquivos)).catch(() => {
+    if (edicao === rascunho && editor.open) erroLayer.textContent = 'Lote não anexado. Selecione novamente as fotos.';
+  });
   rascunho.leitura = leitura;
   salvarLayer.setAttribute('aria-disabled', 'true');
   acompanharRascunho();
-  await leitura;
-  if (edicao !== rascunho || !editor.open || rascunho.leitura !== leitura) return;
-  rascunho.leitura = null;
-  salvarLayer.removeAttribute('aria-disabled');
-  acompanharRascunho();
+  try {
+    await leitura;
+  } finally {
+    if (rascunho.leitura === leitura) {
+      rascunho.leitura = null;
+      if (edicao === rascunho && editor.open) {
+        salvarLayer.removeAttribute('aria-disabled');
+        acompanharRascunho();
+      }
+    }
+  }
 });
 
 formLayer.addEventListener('submit', evento => {
@@ -480,3 +513,7 @@ formulario.addEventListener('submit', evento => {
 });
 
 renderizarLayers();
+iniciarOffline();
+buscar('#shell-status').hidden = true;
+buscar('#offline-status').hidden = false;
+formulario.hidden = false;

@@ -1,3 +1,5 @@
 * text=auto eol=lf
 /vendor/fflate-0.8.2.umd.js -text
 /vendor/fflate-LICENSE -text
+/vendor/jpeg-js-0.4.4.js -text whitespace=-blank-at-eol
+/vendor/jpeg-js-LICENSE -text whitespace=-blank-at-eol
