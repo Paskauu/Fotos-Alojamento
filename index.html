@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>Gerar PowerPoint | Fotos Alojamento</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/fflate-0.8.2.umd.js"></script>
+  <script defer src="template/modelo.js"></script>
+  <script defer src="pptx.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container">Fotos Alojamento</div>
+  </header>
+  <main class="container">
+    <h1>Gerar PowerPoint</h1>
+    <p>Monte um registro fotográfico com capa, um slide Conformes e encerramento. A geração funciona sem internet e seus dados não são enviados.</p>
+    <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
+    <form id="vistoria" autocomplete="off" novalidate>
+      <p>Todos os campos são obrigatórios.</p>
+      <div class="campo">
+        <label for="empresa">Empresa</label>
+        <input id="empresa" name="company" type="text" required>
+      </div>
+      <fieldset>
+        <legend>Slide de fotos: Conformes</legend>
+        <div class="campo">
+          <label for="localizacao">Localização</label>
+          <input id="localizacao" name="place" type="text" required>
+        </div>
+        <div class="campo">
+          <label for="foto">Foto</label>
+          <input id="foto" name="jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" aria-describedby="foto-ajuda" required>
+          <p id="foto-ajuda" class="apoio">Selecione um arquivo JPEG (.jpg ou .jpeg).</p>
+        </div>
+      </fieldset>
+      <div class="acoes">
+        <button type="submit">Gerar PowerPoint</button>
+        <p id="status" role="status" aria-atomic="true"></p>
+      </div>
+      <p class="apoio">O rascunho não é salvo. Guarde o arquivo baixado antes de sair.</p>
+    </form>
+  </main>
+</body>
+</html>

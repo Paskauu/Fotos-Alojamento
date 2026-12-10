@@ -1,0 +1,118 @@
+/* Paleta e tipografia da Vale; os estados também têm rótulos em texto. */
+:root {
+  --vale-branco: #fff;
+  --vale-verde: #007e7a;
+  --vale-amarelo: #ecb11f;
+  --vale-cinza-escuro: #555;
+  --vale-superficie: #f5f7f6;
+  --vale-divisoria: #cdd7d5;
+  --vale-contorno-controle: #788986;
+  --vale-fonte: "Segoe UI", system-ui, sans-serif;
+  --vale-raio-controle: .5rem;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--vale-branco);
+  color: var(--vale-cinza-escuro);
+  font: 1rem/1.5 var(--vale-fonte);
+}
+
+.container {
+  width: min(100% - 2rem, 42rem);
+  margin-inline: auto;
+}
+
+.topo {
+  border-top: .375rem solid var(--vale-verde);
+  border-bottom: 1px solid var(--vale-divisoria);
+  padding-block: .75rem;
+  font-weight: 600;
+}
+
+main { padding-block: clamp(1.5rem, 4vw, 3rem); }
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: 1.15;
+}
+
+h1::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: .25rem;
+  margin-block: 1rem;
+  background: var(--vale-amarelo);
+}
+
+form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+p { margin-block: 0; }
+
+.campo { display: grid; gap: .5rem; }
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--vale-divisoria);
+  border-radius: .75rem;
+  background: var(--vale-superficie);
+}
+
+fieldset .campo + .campo { margin-top: 1rem; }
+legend { padding-inline: .5rem; }
+label, legend { font-weight: 600; }
+.apoio { font-size: .875rem; }
+
+input, button { font: inherit; }
+
+input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--vale-contorno-controle);
+  border-radius: var(--vale-raio-controle);
+  background: var(--vale-branco);
+  color: inherit;
+}
+
+input[aria-invalid="true"] { border-width: 2px; }
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1rem;
+}
+
+#status { flex: 1 1 15rem; }
+#status:empty { flex-basis: 0; }
+
+button {
+  min-height: 2.75rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--vale-verde);
+  border-radius: var(--vale-raio-controle);
+  background: var(--vale-verde);
+  color: var(--vale-branco);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover { text-decoration: underline; }
+button[aria-disabled="true"] { cursor: wait; }
+
+:focus-visible {
+  outline: 2px solid var(--vale-verde);
+  outline-offset: 3px;
+}
