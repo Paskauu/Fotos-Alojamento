@@ -20,7 +20,7 @@
   <main class="container">
     <h1>Gerar PowerPoint</h1>
     <p>Monte o registro fotográfico da vistoria. As layers viram slides entre a capa e o encerramento. Seus dados não são enviados.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" data-versao="96b61c3ccbcc56abbc2d6f180f2d133a5d6b8d0ef0443a206d5ebb74c97d3112">Uso offline ainda não confirmado. Reconecte-se à internet e reabra este endereço antes de sair da rede.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" data-versao="985f4c56b3d56c881e1225e9c885c4f7bb082e3c76e22440cb28f6442e6f5325">Uso offline ainda não confirmado. Reconecte-se à internet e reabra este endereço antes de sair da rede.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate>
       <div class="campo campo-empresa">
@@ -72,10 +72,13 @@
             <input id="localizacao" name="place" type="text" required aria-describedby="erro-layer">
           </div>
           <div class="campo">
-            <label for="foto">Foto JPEG</label>
-            <input id="foto" name="jpeg" type="file" accept="image/jpeg,.jpg,.jpeg" aria-describedby="foto-ajuda erro-layer">
-            <p id="foto-ajuda" class="apoio">Selecione um arquivo .jpg ou .jpeg.</p>
-            <p id="foto-atual" class="apoio"></p>
+            <label for="foto">Anexar fotos</label>
+            <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="foto-ajuda erro-layer">
+            <p id="foto-ajuda" class="apoio">Anexe JPEG e PNG em uma ou mais seleções. Para mais de 14 fotos, adicione outro slide.</p>
+            <p id="erro-layer" role="status" aria-atomic="true"></p>
+            <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
+            <ol id="fotos-lista" aria-label="Fotos anexadas" role="list"></ol>
+            <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
           </div>
         </div>
         <section aria-labelledby="previa-edicao-titulo">
@@ -83,7 +86,6 @@
           <div id="previa-edicao"></div>
         </section>
       </div>
-      <p id="erro-layer" role="status" aria-atomic="true"></p>
       <div class="acoes">
         <button id="salvar-layer" type="submit">Adicionar layer</button>
         <button id="cancelar-layer" class="secundario" type="button">Cancelar</button>
@@ -108,7 +110,7 @@
         <p class="previa-localizacao"></p>
       </header>
       <div class="previa-galeria">
-        <img alt="Foto do alojamento" hidden>
+        <div class="previa-fotos"></div>
         <p class="previa-sem-foto">Nenhuma foto selecionada.</p>
       </div>
       <footer><span>DB-VGR</span><span class="previa-total"></span></footer>
