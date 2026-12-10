@@ -1,13 +1,13 @@
 'use strict';
 
 // Recalcule o token e as integridades com sync-shell.mjs ao alterar arquivos do shell.
-const VERSAO = '985f4c56b3d56c881e1225e9c885c4f7bb082e3c76e22440cb28f6442e6f5325';
+const VERSAO = 'c020d241bdbd9ef0da664f2d3dd15b2df12f4ba8da6009984d17c555c9aa8d5a';
 const ARQUIVOS = {
-  'index.html': 'sha256-pLpmYFY6Z1ALPbEPUIJM34Z7STOgSvXHxA3k+exLopY=',
+  'index.html': 'sha256-au4FKlCPro7wCXpAZeheStG5poatduBbshkFo0f1sqU=',
   'styles.css': 'sha256-tPv5cPvUgKC+uK9+4ZAZ601WceM1rpRl2awEKrrR88k=',
   'vendor/fflate-0.8.2.umd.js': 'sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8=',
   'template/modelo.js': 'sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4=',
-  'pptx.js': 'sha256-Gs0SKzfJ6vkf8D732WJ0ZTIt5hWt0BARPFELOKodmnc=',
+  'pptx.js': 'sha256-znJqWsUwsmFQnbEIm4orJ4Jj6W29TDp1vwmZvJR9hIM=',
   'app.js': 'sha256-gL+YSWbawT50Xck9U9UOrpS6iowIPlr9BtE9lFWeoF8=',
   'offline.js': 'sha256-aS1s2809tdIvVOs2Gd1O/tmiQ51ZJeDTiryhIjavy9I=',
 };

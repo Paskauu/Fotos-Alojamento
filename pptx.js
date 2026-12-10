@@ -54,6 +54,88 @@ function posicionar(forma, x, y) {
   inicio.setAttribute('y', y);
 }
 
+function orientacaoTiff(tiff) {
+  if (tiff.byteLength < 8) return 1;
+  const ordem = tiff.getUint16(0);
+  const littleEndian = ordem === 0x4949;
+  if ((!littleEndian && ordem !== 0x4d4d) || tiff.getUint16(2, littleEndian) !== 42) return 1;
+  const inicio = tiff.getUint32(4, littleEndian);
+  if (inicio < 8 || inicio + 2 > tiff.byteLength) return 1;
+  const fim = inicio + 2 + tiff.getUint16(inicio, littleEndian) * 12;
+  if (fim > tiff.byteLength) return 1;
+  for (let pos = inicio + 2; pos < fim; pos += 12) {
+    if (tiff.getUint16(pos, littleEndian) !== 0x0112) continue;
+    if (tiff.getUint16(pos + 2, littleEndian) !== 3 || tiff.getUint32(pos + 4, littleEndian) !== 1) return 1;
+    const valor = tiff.getUint16(pos + 8, littleEndian);
+    return valor >= 1 && valor <= 8 ? valor : 1;
+  }
+  return 1;
+}
+
+function crcPngValido(dados, inicio, fim) {
+  let crc = -1;
+  for (let pos = inicio; pos < fim; pos++) {
+    crc ^= dados.getUint8(pos);
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (~crc >>> 0) === dados.getUint32(fim);
+}
+
+function orientacaoFoto({ bytes, formato }) {
+  const dados = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tiff = (inicio, fim) => orientacaoTiff(new DataView(bytes.buffer, bytes.byteOffset + inicio, fim - inicio));
+  if (formato === 'jpeg') {
+    for (let pos = 2; bytes[pos++] === 0xff;) {
+      while (bytes[pos] === 0xff) pos++;
+      const marcador = bytes[pos++];
+      if (marcador === 0xda || marcador === 0xd9 || pos + 2 > bytes.length) break;
+      if (marcador === 0x01) continue;
+      const tamanho = dados.getUint16(pos);
+      const fim = pos + tamanho;
+      if (tamanho < 2 || fim > bytes.length) break;
+      if (marcador === 0xe1 && tamanho >= 8 && dados.getUint32(pos + 2) === 0x45786966 && dados.getUint16(pos + 6) === 0) {
+        return tiff(pos + 8, fim);
+      }
+      pos = fim;
+    }
+  } else {
+    for (let pos = 8; pos + 12 <= bytes.length;) {
+      const fim = pos + 8 + dados.getUint32(pos);
+      const tipo = dados.getUint32(pos + 4);
+      // O navegador aplica eXIf antes de IDAT, não depois dos pixels.
+      if (fim + 4 > bytes.length || tipo === 0x49444154 /* IDAT */) break;
+      if (tipo === 0x65584966 /* eXIf */) {
+        const orientacao = tiff(pos + 8, fim);
+        if (orientacao !== 1 && crcPngValido(dados, pos + 4, fim)) return orientacao;
+      }
+      pos = fim + 4;
+    }
+  }
+  return 1;
+}
+
+// No xfrm, o espelhamento acontece nos eixos do raster, antes da rotação.
+const transformacoesExif = [null, null, { flipH: '1' }, { rot: 10800000 }, { flipV: '1' },
+  { rot: 5400000, flipV: '1' }, { rot: 5400000 }, { rot: 5400000, flipH: '1' }, { rot: 16200000 }];
+
+function encaixarFoto(imagem, foto, x, y, larguraQuadro, alturaQuadro) {
+  const escala = Math.min(larguraQuadro / foto.largura, alturaQuadro / foto.altura);
+  let largura = Math.max(1, Math.round(foto.largura * escala));
+  let altura = Math.max(1, Math.round(foto.altura * escala));
+  const orientacao = orientacaoFoto(foto);
+  const transformacao = transformacoesExif[orientacao];
+  if (transformacao) {
+    const xfrm = imagem.getElementsByTagNameNS(desenho, 'xfrm')[0];
+    for (const [atributo, valor] of Object.entries(transformacao)) xfrm.setAttribute(atributo, valor);
+    // O bitmap do navegador já está orientado, mas o xfrm gira o raster original em torno do centro.
+    if (orientacao >= 5) [largura, altura] = [altura, largura];
+  }
+  posicionar(imagem, x + Math.round((larguraQuadro - largura) / 2), y + Math.round((alturaQuadro - altura) / 2));
+  const tamanho = medida(imagem, 'ext');
+  tamanho.setAttribute('cx', largura);
+  tamanho.setAttribute('cy', altura);
+}
+
 function preencherGaleria(slide, relsSlide, fotos, numero, partes) {
   const xs = [457200, 2078566, 3699933, 5321300, 6942666, 8564033, 10185400];
   const ys = [1701800, 3886200];
@@ -72,19 +154,14 @@ function preencherGaleria(slide, relsSlide, fotos, numero, partes) {
     const rel = relOriginal.cloneNode(true);
     const x = xs[i % xs.length];
     const y = ys[Math.floor(i / xs.length)];
-    const escala = Math.min(larguraQuadro / foto.largura, alturaQuadro / foto.altura);
-    const largura = Math.max(1, Math.round(foto.largura * escala));
-    const altura = Math.max(1, Math.round(foto.altura * escala));
+
     const posicao = i + 1;
     const idRel = `rIdFoto${posicao}`;
     const extensao = foto.formato === 'png' ? 'png' : 'jpg';
     const nomeFoto = `layer${numero}-foto${posicao}.${extensao}`;
 
     posicionar(quadro, x, y);
-    posicionar(imagem, x + Math.round((larguraQuadro - largura) / 2), y + Math.round((alturaQuadro - altura) / 2));
-    const tamanho = medida(imagem, 'ext');
-    tamanho.setAttribute('cx', largura);
-    tamanho.setAttribute('cy', altura);
+    encaixarFoto(imagem, foto, x, y, larguraQuadro, alturaQuadro);
     propriedades(quadro).setAttribute('id', 12 + 2 * i);
     propriedades(quadro).setAttribute('name', `Quadro da foto ${posicao}`);
     propriedades(imagem).setAttribute('id', 13 + 2 * i);
