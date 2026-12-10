@@ -59,6 +59,7 @@ form { margin-top: 1rem; }
 .campo-empresa { max-width: 28rem; }
 label, legend { font-weight: 600; }
 .apoio { font-size: .875rem; }
+#offline-status { margin-top: .5rem; }
 
 .montagem {
   display: grid;
