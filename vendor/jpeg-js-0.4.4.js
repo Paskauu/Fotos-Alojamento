@@ -24,6 +24,11 @@
 //   in PostScript Level 2, Technical Note #5116
 //   (partners.adobe.com/public/developer/en/ps/sdk/5116.DCT_Filter.pdf)
 
+// Fotos Alojamento local changes: bounded scan-only validation without pixel reconstruction.
+class JpegResourceError extends Error {
+  name = 'JpegResourceError';
+}
+
 var JpegImage = (function jpegImage() {
   "use strict";
   var dctZigZag = new Int32Array([
@@ -100,6 +105,8 @@ var JpegImage = (function jpegImage() {
     var mcusPerLine = frame.mcusPerLine;
     var progressive = frame.progressive;
     var maxH = frame.maxH, maxV = frame.maxV;
+    // Sequential blocks and progressive DC scans never need earlier coefficient values.
+    var scratch = opts.scanOnly && (!progressive || spectralStart === 0) ? new Int32Array(64) : null;
 
     var startOffset = offset, bitsData = 0, bitsCount = 0;
     function readBit() {
@@ -107,6 +114,7 @@ var JpegImage = (function jpegImage() {
         bitsCount--;
         return (bitsData >> bitsCount) & 1;
       }
+      if (opts.scanOnly && offset >= data.length) throw new Error('unexpected end of JPEG scan');
       bitsData = data[offset++];
       if (bitsData == 0xFF) {
         var nextByte = data[offset++];
@@ -173,8 +181,15 @@ var JpegImage = (function jpegImage() {
     function decodeDCSuccessive(component, zz) {
       zz[0] |= readBit() << successive;
     }
+    function setAC(zz, base, z, value) {
+      if (opts.scanOnly) zz[base + (z >>> 5)] |= 1 << (z & 31);
+      else zz[z] = value;
+    }
+    function hasAC(zz, base, z) {
+      return opts.scanOnly ? zz[base + (z >>> 5)] & (1 << (z & 31)) : zz[z];
+    }
     var eobrun = 0;
-    function decodeACFirst(component, zz) {
+    function decodeACFirst(component, zz, base = 0) {
       if (eobrun > 0) {
         eobrun--;
         return;
@@ -192,17 +207,20 @@ var JpegImage = (function jpegImage() {
           continue;
         }
         k += r;
-        var z = dctZigZag[k];
-        zz[z] = receiveAndExtend(s) * (1 << successive);
+        if (opts.scanOnly && k > e) throw new Error('invalid JPEG spectral coefficient');
+        setAC(zz, base, dctZigZag[k], receiveAndExtend(s) * (1 << successive));
         k++;
       }
     }
     var successiveACState = 0, successiveACNextValue;
-    function decodeACSuccessive(component, zz) {
+    function refineAC(zz, z) {
+      var bit = readBit();
+      if (!opts.scanOnly) zz[z] += (bit << successive) * (zz[z] < 0 ? -1 : 1);
+    }
+    function decodeACSuccessive(component, zz, base = 0) {
       var k = spectralStart, e = spectralEnd, r = 0;
       while (k <= e) {
         var z = dctZigZag[k];
-        var direction = zz[z] < 0 ? -1 : 1;
         switch (successiveACState) {
         case 0: // initial state
           var rs = decodeHuffman(component.huffmanTableAC);
@@ -224,8 +242,8 @@ var JpegImage = (function jpegImage() {
           continue;
         case 1: // skipping r zero items
         case 2:
-          if (zz[z])
-            zz[z] += (readBit() << successive) * direction;
+          if (hasAC(zz, base, z))
+            refineAC(zz, z);
           else {
             r--;
             if (r === 0)
@@ -233,16 +251,16 @@ var JpegImage = (function jpegImage() {
           }
           break;
         case 3: // set value for a zero item
-          if (zz[z])
-            zz[z] += (readBit() << successive) * direction;
+          if (hasAC(zz, base, z))
+            refineAC(zz, z);
           else {
-            zz[z] = successiveACNextValue << successive;
+            setAC(zz, base, z, successiveACNextValue << successive);
             successiveACState = 0;
           }
           break;
         case 4: // eob
-          if (zz[z])
-            zz[z] += (readBit() << successive) * direction;
+          if (hasAC(zz, base, z))
+            refineAC(zz, z);
           break;
         }
         k++;
@@ -253,29 +271,32 @@ var JpegImage = (function jpegImage() {
           successiveACState = 0;
       }
     }
+    function decodeBlockAt(component, decode, row, col) {
+      if (scratch) return decode(component, scratch);
+      if (opts.scanOnly) return decode(component, component.blocks, (row * component.blocksPerLineForMcu + col) * 2);
+      // If the block is missing and we're in tolerant mode, just skip it.
+      if (component.blocks[row] === undefined && opts.tolerantDecoding)
+        return;
+      decode(component, component.blocks[row][col]);
+    }
     function decodeMcu(component, decode, mcu, row, col) {
       var mcuRow = (mcu / mcusPerLine) | 0;
       var mcuCol = mcu % mcusPerLine;
       var blockRow = mcuRow * component.v + row;
       var blockCol = mcuCol * component.h + col;
-      // If the block is missing and we're in tolerant mode, just skip it.
-      if (component.blocks[blockRow] === undefined && opts.tolerantDecoding)
-        return;
-      decode(component, component.blocks[blockRow][blockCol]);
+      decodeBlockAt(component, decode, blockRow, blockCol);
     }
     function decodeBlock(component, decode, mcu) {
       var blockRow = (mcu / component.blocksPerLine) | 0;
       var blockCol = mcu % component.blocksPerLine;
-      // If the block is missing and we're in tolerant mode, just skip it.
-      if (component.blocks[blockRow] === undefined && opts.tolerantDecoding)
-        return;
-      decode(component, component.blocks[blockRow][blockCol]);
+      decodeBlockAt(component, decode, blockRow, blockCol);
     }
 
     var componentsLength = components.length;
     var component, i, j, k, n;
     var decodeFn;
     if (progressive) {
+      if (opts.scanOnly && (spectralStart > spectralEnd || spectralEnd > 63)) throw new Error('invalid JPEG spectral selection');
       if (spectralStart === 0)
         decodeFn = successivePrev === 0 ? decodeDCFirst : decodeDCSuccessive;
       else
@@ -302,7 +323,7 @@ var JpegImage = (function jpegImage() {
 
       if (componentsLength == 1) {
         component = components[0];
-        for (n = 0; n < resetInterval; n++) {
+        for (n = 0; n < resetInterval && (!opts.scanOnly || mcu < mcuExpected); n++) {
           decodeBlock(component, decodeFn, mcu);
           mcu++;
         }
@@ -347,8 +368,10 @@ var JpegImage = (function jpegImage() {
       if (marker >= 0xFFD0 && marker <= 0xFFD7) { // RSTx
         offset += 2;
       }
-      else
+      else {
+        if (opts.scanOnly && mcu < mcuExpected) throw new Error('JPEG scan ended before the last MCU');
         break;
+      }
     }
 
     return offset - startOffset;
@@ -597,6 +620,17 @@ var JpegImage = (function jpegImage() {
             var blocksPerLineForMcu = mcusPerLine * component.h;
             var blocksPerColumnForMcu = mcusPerColumn * component.v;
             var blocksToAllocate = blocksPerColumnForMcu * blocksPerLineForMcu;
+            component.blocksPerLine = blocksPerLine;
+            component.blocksPerColumn = blocksPerColumn;
+            component.blocksPerLineForMcu = blocksPerLineForMcu;
+            if (scanOnly) {
+              if (frame.progressive) {
+                // Two 32-bit masks per block keep only the nonzero AC positions for refinement.
+                requestMemoryAllocation(blocksToAllocate * 8);
+                component.blocks = new Uint32Array(blocksToAllocate * 2);
+              }
+              continue;
+            }
             var blocks = [];
 
             // Each block is a Int32Array of length 64 (4 x 64 = 256 bytes)
@@ -608,8 +642,6 @@ var JpegImage = (function jpegImage() {
                 row.push(new Int32Array(64));
               blocks.push(row);
             }
-            component.blocksPerLine = blocksPerLine;
-            component.blocksPerColumn = blocksPerColumn;
             component.blocks = blocks;
           }
         }
@@ -618,6 +650,7 @@ var JpegImage = (function jpegImage() {
         frame.mcusPerLine = mcusPerLine;
         frame.mcusPerColumn = mcusPerColumn;
       }
+      var scanOnly = this.opts.scanOnly;
       var jfif = null;
       var adobe = null;
       var pixels = null;
@@ -735,7 +768,7 @@ var JpegImage = (function jpegImage() {
             frame.componentsOrder = [];
 
             var pixelsInFrame = frame.scanLines * frame.samplesPerLine;
-            if (pixelsInFrame > maxResolutionInPixels) {
+            if (!scanOnly && pixelsInFrame > maxResolutionInPixels) {
               var exceededAmount = Math.ceil((pixelsInFrame - maxResolutionInPixels) / 1e6);
               throw new Error(`maxResolutionInMP limit exceeded by ${exceededAmount}MP`);
             }
@@ -854,12 +887,14 @@ var JpegImage = (function jpegImage() {
         var cp = frames[i].components;
         for (var j in cp) {
           cp[j].quantizationTable = quantizationTables[cp[j].quantizationIdx];
+          if (scanOnly && !cp[j].quantizationTable) throw new Error('missing JPEG quantization table');
           delete cp[j].quantizationIdx;
         }
       }
 
       this.width = frame.samplesPerLine;
       this.height = frame.scanLines;
+      if (scanOnly) return;
       this.jfif = jfif;
       this.adobe = adobe;
       this.components = [];
@@ -1068,7 +1103,7 @@ var JpegImage = (function jpegImage() {
     var totalMemoryImpactBytes = totalBytesAllocated + increaseAmount;
     if (totalMemoryImpactBytes > maxMemoryUsageBytes) {
       var exceededAmount = Math.ceil((totalMemoryImpactBytes - maxMemoryUsageBytes) / 1024 / 1024);
-      throw new Error(`maxMemoryUsageInMB limit exceeded by at least ${exceededAmount}MB`);
+      throw new JpegResourceError(`maxMemoryUsageInMB limit exceeded by at least ${exceededAmount}MB`);
     }
 
     totalBytesAllocated = totalMemoryImpactBytes;
@@ -1102,18 +1137,20 @@ function decode(jpegData, userOpts = {}) {
     useTArray: false,
     formatAsRGBA: true,
     tolerantDecoding: true,
+    scanOnly: false, // Validate scans and return dimensions only.
     maxResolutionInMP: 100, // Don't decode more than 100 megapixels
     maxMemoryUsageInMB: 512, // Don't decode if memory footprint is more than 512MB
   };
 
   var opts = {...defaultOpts, ...userOpts};
-  var arr = new Uint8Array(jpegData);
+  var arr = opts.scanOnly && jpegData instanceof Uint8Array ? jpegData : new Uint8Array(jpegData);
   var decoder = new JpegImage();
   decoder.opts = opts;
   // If this constructor ever supports async decoding this will need to be done differently.
   // Until then, treating as singleton limit is fine.
   JpegImage.resetMaxMemoryUsage(opts.maxMemoryUsageInMB * 1024 * 1024);
   decoder.parse(arr);
+  if (opts.scanOnly) return {width: decoder.width, height: decoder.height};
 
   var channels = (opts.formatAsRGBA) ? 4 : 3;
   var bytesNeeded = decoder.width * decoder.height * channels;

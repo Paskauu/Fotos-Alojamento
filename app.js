@@ -50,10 +50,7 @@ async function lerFoto(arquivo) {
   const final = jpeg ? [0xff, 0xd9] : [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
   if (!final.every((byte, i) => bytes.at(i - final.length) === byte)) throw new Error('Imagem incompleta.');
   // O navegador pode completar um scan interrompido com pixels cinza, mesmo com EOI válido.
-  if (jpeg) window['jpeg-js'].decode(bytes, {
-    tolerantDecoding: false, useTArray: true, formatAsRGBA: false,
-    maxResolutionInMP: 100, maxMemoryUsageInMB: 512,
-  });
+  if (jpeg) window['jpeg-js'].decode(bytes, { tolerantDecoding: false, scanOnly: true });
   const formato = jpeg ? 'jpeg' : 'png';
   const blob = new Blob([bytes], { type: `image/${formato}` });
   const imagem = await createImageBitmap(blob);
@@ -302,9 +299,12 @@ async function anexarLote(rascunho, arquivos) {
   for (const arquivo of arquivos) {
     try {
       fotos.push(await lerFoto(arquivo));
-    } catch {
+    } catch (erro) {
       if (edicao === rascunho && editor.open) {
-        indicarErro(seletorFotos, erroLayer, `Lote não anexado: “${arquivo.name}” não é um JPEG ou PNG válido. Selecione novamente sem esse arquivo.`);
+        const motivo = erro instanceof RangeError || erro?.name === 'JpegResourceError'
+          ? 'excedeu os recursos disponíveis para a leitura'
+          : 'não é um JPEG ou PNG válido';
+        indicarErro(seletorFotos, erroLayer, `Lote não anexado: “${arquivo.name}” ${motivo}. Selecione novamente sem esse arquivo.`);
       }
       return;
     }
