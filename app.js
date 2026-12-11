@@ -17,6 +17,7 @@ const salvarLayer = buscar('#salvar-layer');
 const adicionarFoto = buscar('#adicionar-foto');
 const adicionarComentario = buscar('#adicionar-comentario');
 const editorComentario = buscar('#editor-comentario');
+const previaNoComentario = buscar('.previa-no-comentario');
 const formComentario = buscar('#comentario-form');
 const alinhamentoComentario = formComentario.elements.alinhamento;
 const textoComentario = buscar('#comentario-texto');
@@ -163,6 +164,7 @@ function montarPrevia(seletor, guias = false) {
     painel.hidden = !layer;
     const itens = layer?.itens;
     if (itens !== itensAtuais || rascunho || rascunhoAtual) {
+      const interativo = guias && !rascunho;
       const exibidos = (itens || []).filter(item => !rascunho || item.pos !== rascunho.pos);
       if (rascunho?.texto.trim()) exibidos.push(rascunho);
       const exibidas = new Set(fotosDaGrade(exibidos).map(item => item.foto));
@@ -187,10 +189,10 @@ function montarPrevia(seletor, guias = false) {
           }
           conteudo = imagens.get(foto);
         }
-        const interativo = guias && item !== rascunho;
-        return posicionarNaPrevia(interativo ? criarPeca(item, conteudo) : conteudo, pos, largura);
+        const peca = guias && item !== rascunho ? criarPeca(item, conteudo, interativo) : conteudo;
+        return posicionarNaPrevia(peca, pos, largura);
       });
-      if (guias && layer) for (const pos of vagasGrade(exibidos)) {
+      if (interativo && layer) for (const pos of vagasGrade(exibidos)) {
         const vaga = document.createElement('span');
         vaga.className = 'previa-vaga';
         vaga.dataset.tipo = 'vaga';
@@ -403,10 +405,12 @@ function criarAcoesItem(item, rotulo) {
   return [gatilho, menu];
 }
 
-function criarPeca(item, conteudo) {
+function criarPeca(item, conteudo, interativo) {
   const peca = document.createElement('div');
   peca.className = 'peca-grade';
   peca.dataset.tipo = item.tipo;
+  peca.append(conteudo);
+  if (!interativo) return peca;
   const rotulo = `${nomeItem(item)} · ${lugarNaGrade(item.pos)}`;
   const mover = botaoItem(`Mover ${rotulo} · ${rotuloLargura(item.largura)}`, '');
   mover.dataset.acao = 'mover-item';
@@ -415,7 +419,7 @@ function criarPeca(item, conteudo) {
     abrirMovimento(item, mover);
   });
   mover.addEventListener('pointerdown', evento => iniciarArraste(evento, item));
-  peca.append(conteudo, mover, ...criarAcoesItem(item, rotulo));
+  peca.append(mover, ...criarAcoesItem(item, rotulo));
   return peca;
 }
 
@@ -441,6 +445,10 @@ function planoMovimento(item, pos) {
 
 function abrirMovimento(item, botao) {
   if (edicao.leitura || comentario) return;
+  if (arraste) {
+    cliqueArraste = arraste.botao;
+    limparArraste();
+  }
   origemMovimento = item;
   destinoMovimento.replaceChildren(new Option('Escolher posição', ''));
   for (let pos = 0; pos < limiteQuadros; pos++) {
@@ -584,8 +592,9 @@ function abrirComentario(item) {
   alinhamentoComentario.value = comentario.alinhamento;
   buscar('#comentario-titulo').textContent = item ? 'Editar comentário' : 'Novo comentário';
   confirmarComentario.textContent = item ? 'Salvar comentário' : 'Inserir comentário';
-  editorComentario.showModal();
+  previaNoComentario.append(gradeEdicao);
   atualizarComentario();
+  editorComentario.showModal();
 }
 
 function encerrarComentario(salvar) {
@@ -600,6 +609,7 @@ function encerrarComentario(salvar) {
   editorComentario.close();
   comentario = undefined;
   textoComentario.value = '';
+  statusFotos.before(gradeEdicao);
   atualizarEdicao();
   if (existente || adicionarComentario.disabled) focarItem(pos, acaoMenu);
   else adicionarComentario.focus();
@@ -650,7 +660,10 @@ function fecharEditor(id, acao) {
   limparArraste();
   cliqueArraste = undefined;
   if (seletorMovimento.open) seletorMovimento.close();
-  if (editorComentario.open) editorComentario.close();
+  if (editorComentario.open) {
+    editorComentario.close();
+    statusFotos.before(gradeEdicao);
+  }
   editor.close();
   edicao = undefined;
   comentario = undefined;

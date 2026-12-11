@@ -7,13 +7,13 @@
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="icon" href="data:,">
   <template id="shell-assets">
-    <link rel="stylesheet" href="styles.css" integrity="sha256-yR9peEApOg8c0rRKsSvmo7ZM4+qrcZg51dsm32uUens=">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-xZ4W2VLzhQ5davzzBaWi6Q9LTjGvwYoN8bA/YCQqn1g=">
     <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
     <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU="></script>
     <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
     <script src="pptx.js" integrity="sha256-yp5n3nmchvA9p9sp5dsUX1qM7oIS3rbResRWm6S6O2M="></script>
     <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
-    <script src="app.js" integrity="sha256-eGXcBgKMD/zITNLbbhopXv2wpEWaH55PZvMoy18PNkc="></script>
+    <script src="app.js" integrity="sha256-IBTyFLwnj3pGAf/oeACvh8JBHVPhQrVsj0fM2Hx/W8A="></script>
   </template>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
     <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="56baf71b42740cb19bda73d18a6e88256722ab81d5b4267dcd3596931541ce35">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="bc29fa94c4242d489b87d03b29e6f9a25019522f2de02420ee8486e729e59f79">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
@@ -110,6 +110,7 @@
       <h2 id="comentario-titulo">Novo comentário</h2>
       <button id="cancelar-comentario" class="secundario" type="button" aria-label="Fechar editor de comentário">×</button>
     </header>
+    <div class="previa-no-comentario"></div>
     <form id="comentario-form" autocomplete="off" novalidate>
       <div class="corpo-comentario">
         <label for="comentario-texto">Texto do comentário</label>
