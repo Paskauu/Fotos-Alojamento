@@ -17,6 +17,8 @@ const salvarLayer = buscar('#salvar-layer');
 const adicionarFoto = buscar('#adicionar-foto');
 const adicionarComentario = buscar('#adicionar-comentario');
 const editorComentario = buscar('#editor-comentario');
+const formComentario = buscar('#comentario-form');
+const alinhamentoComentario = formComentario.elements.alinhamento;
 const textoComentario = buscar('#comentario-texto');
 textoComentario.style.tabSize = `${tabulacaoComentarioEm}em`;
 const tamanhoComentario = buscar('#comentario-fonte');
@@ -25,8 +27,6 @@ const confirmarComentario = buscar('#confirmar-comentario');
 const diminuirQuadros = buscar('#diminuir-quadros');
 const aumentarQuadros = buscar('#aumentar-quadros');
 const larguraComentario = buscar('#comentario-largura');
-const statusLargura = buscar('#comentario-largura-status');
-const botoesAlinhamento = [...buscar('#comentario-alinhamento').children];
 const exclusao = buscar('#excluir-dialog');
 const seletorMovimento = buscar('#mover-dialog');
 const destinoMovimento = buscar('#mover-destino');
@@ -120,10 +120,6 @@ function comentarioNaPrevia(item, emEdicao, invalido) {
   caixa.toggleAttribute('data-rascunho', emEdicao);
   caixa.toggleAttribute('data-invalido', invalido);
   if (invalido) {
-    caixa.tabIndex = 0;
-    caixa.setAttribute('role', 'region');
-    caixa.setAttribute('aria-label', 'Prévia do comentário não confirmado');
-    caixa.setAttribute('aria-describedby', statusComentario.id);
     caixa.textContent = item.texto;
     return caixa;
   }
@@ -306,10 +302,7 @@ function moverLayer(id, destino, acao = 'selecionar') {
 }
 
 function atualizarAcoesEditor() {
-  adicionarFoto.disabled = !!comentario;
-  seletorFotos.disabled = !!comentario;
-  adicionarComentario.disabled = !!comentario || !!edicao.leitura || !vagasGrade(edicao.itens).length;
-  for (const peca of galeriaEdicao.querySelectorAll('.peca-grade')) peca.inert = !!comentario;
+  adicionarComentario.disabled = !!edicao.leitura || !vagasGrade(edicao.itens).length;
   for (const botao of galeriaEdicao.querySelectorAll(`${acaoMover}, ${acaoMenu}`)) {
     if (edicao.leitura) botao.setAttribute('aria-disabled', 'true');
     else botao.removeAttribute('aria-disabled');
@@ -319,7 +312,7 @@ function atualizarAcoesEditor() {
     if (seletorMovimento.open) seletorMovimento.close();
     limparArraste();
   }
-  if (comentario || edicao.leitura) salvarLayer.setAttribute('aria-disabled', 'true');
+  if (edicao.leitura) salvarLayer.setAttribute('aria-disabled', 'true');
   else salvarLayer.removeAttribute('aria-disabled');
 }
 
@@ -549,17 +542,15 @@ editor.addEventListener('keydown', evento => {
   limparArraste();
 });
 
-function bloqueioDaLargura({ pos, largura }) {
-  if (pos % colunasGrade + largura >= colunasGrade) return 'Limite: borda direita da linha.';
+function podeAumentarLargura({ pos, largura }) {
+  if (pos % colunasGrade + largura >= colunasGrade) return false;
   const proximo = pos + largura;
-  if (edicao.itens.some(item => item.pos !== pos && item.pos <= proximo && proximo < item.pos + item.largura)) {
-    return 'Limite: o quadro à direita está ocupado.';
-  }
-  return '';
+  return !edicao.itens.some(item => item.pos !== pos && item.pos <= proximo && proximo < item.pos + item.largura);
 }
 
 function atualizarComentario() {
   comentario.texto = textoComentario.value;
+  comentario.alinhamento = alinhamentoComentario.value;
   const fonteValida = tamanhoComentario.validity.valid;
   if (fonteValida) comentario.fonte = tamanhoComentario.valueAsNumber;
   const xmlInvalido = controleXml.test(comentario.texto);
@@ -574,13 +565,11 @@ function atualizarComentario() {
   textoComentario.setAttribute('aria-invalid', String(xmlInvalido || estouro));
   tamanhoComentario.setAttribute('aria-invalid', String(!fonteValida));
   confirmarComentario.disabled = xmlInvalido || vazio || !fonteValida || estouro;
-  const limite = bloqueioDaLargura(comentario);
   const largura = rotuloLargura(comentario.largura);
   if (larguraComentario.textContent !== largura) larguraComentario.textContent = largura;
-  if (statusLargura.textContent !== limite) statusLargura.textContent = limite;
+  // O passo mantém o foco mesmo ao alcançar o limite.
   diminuirQuadros.setAttribute('aria-disabled', String(comentario.largura === 1));
-  aumentarQuadros.setAttribute('aria-disabled', String(!!limite));
-  for (const botao of botoesAlinhamento) botao.setAttribute('aria-pressed', String(botao.dataset.alinhamento === comentario.alinhamento));
+  aumentarQuadros.setAttribute('aria-disabled', String(!podeAumentarLargura(comentario)));
   atualizarEdicao();
 }
 
@@ -592,11 +581,11 @@ function abrirComentario(item) {
   comentario = item ? { ...item } : { pos, largura: 1, tipo: 'comentario', texto: '', fonte: 12, alinhamento: 'left' };
   textoComentario.value = comentario.texto;
   tamanhoComentario.value = comentario.fonte;
+  alinhamentoComentario.value = comentario.alinhamento;
   buscar('#comentario-titulo').textContent = item ? 'Editar comentário' : 'Novo comentário';
   confirmarComentario.textContent = item ? 'Salvar comentário' : 'Inserir comentário';
-  editorComentario.hidden = false;
+  editorComentario.showModal();
   atualizarComentario();
-  textoComentario.focus();
 }
 
 function encerrarComentario(salvar) {
@@ -608,27 +597,32 @@ function encerrarComentario(salvar) {
     erroLayer.textContent = '';
     adicionarComentario.removeAttribute('aria-invalid');
   }
+  editorComentario.close();
   comentario = undefined;
   textoComentario.value = '';
-  editorComentario.hidden = true;
   atualizarEdicao();
-  if (salvar || existente) focarItem(pos, acaoMenu);
+  if (existente || adicionarComentario.disabled) focarItem(pos, acaoMenu);
   else adicionarComentario.focus();
 }
 
 adicionarFoto.addEventListener('click', () => seletorFotos.click());
 adicionarComentario.addEventListener('click', () => abrirComentario());
-confirmarComentario.addEventListener('click', () => encerrarComentario(true));
+formComentario.addEventListener('input', atualizarComentario);
+formComentario.addEventListener('submit', evento => {
+  evento.preventDefault();
+  encerrarComentario(true);
+});
 buscar('#cancelar-comentario').addEventListener('click', () => encerrarComentario(false));
+editorComentario.addEventListener('cancel', evento => {
+  evento.preventDefault();
+  encerrarComentario(false);
+});
 for (const [botao, passo] of [[diminuirQuadros, -1], [aumentarQuadros, 1]]) botao.addEventListener('click', () => {
   if (!comentario || botao.getAttribute('aria-disabled') === 'true') return;
   comentario.largura += passo;
   atualizarComentario();
 });
-for (const botao of botoesAlinhamento) botao.addEventListener('click', () => {
-  comentario.alinhamento = botao.dataset.alinhamento;
-  atualizarComentario();
-});
+
 tamanhoComentario.addEventListener('wheel', evento => {
   if (!comentario || document.activeElement !== tamanhoComentario || !evento.deltaY || evento.ctrlKey) return;
   evento.preventDefault();
@@ -656,10 +650,11 @@ function fecharEditor(id, acao) {
   limparArraste();
   cliqueArraste = undefined;
   if (seletorMovimento.open) seletorMovimento.close();
+  if (editorComentario.open) editorComentario.close();
   editor.close();
   edicao = undefined;
   comentario = undefined;
-  editorComentario.hidden = true;
+  formComentario.reset();
   statusComentario.textContent = '';
   formLayer.reset();
   previaEdicao(null);
@@ -669,14 +664,9 @@ function fecharEditor(id, acao) {
 
 formLayer.addEventListener('input', evento => {
   if (!edicao || evento.target === seletorFotos) return;
-  if (evento.target === textoComentario || evento.target === tamanhoComentario) {
-    if (comentario) atualizarComentario();
-    return;
-  }
   formLayer.querySelectorAll('[aria-invalid]').forEach(campo => campo.removeAttribute('aria-invalid'));
   if (!edicao.leitura) erroLayer.textContent = '';
-  if (comentario) atualizarComentario();
-  else atualizarEdicao();
+  atualizarEdicao();
 });
 
 async function anexarLote(rascunho, arquivos) {
@@ -767,10 +757,10 @@ formLayer.addEventListener('submit', evento => {
 botaoAdicionar.addEventListener('click', () => abrirEditor());
 function cancelarEdicao() { fecharEditor(edicao.id, 'editar'); }
 buscar('#cancelar-layer').addEventListener('click', cancelarEdicao);
+buscar('#fechar-layer').addEventListener('click', cancelarEdicao);
 editor.addEventListener('cancel', evento => {
   evento.preventDefault();
-  if (comentario) encerrarComentario(false);
-  else cancelarEdicao();
+  cancelarEdicao();
 });
 
 lista.addEventListener('click', evento => {
@@ -785,6 +775,7 @@ lista.addEventListener('click', evento => {
   } else if (acao === 'editar') abrirEditor(layers[indice]);
   else if (acao === 'excluir') {
     excluirId = id;
+    botao.focus({ preventScroll: true });
     exclusao.showModal();
   } else moverLayer(id, indice + (acao === 'subir' ? -1 : 1), acao);
 });
@@ -795,6 +786,7 @@ function fecharExclusao() {
 }
 
 buscar('#cancelar-exclusao').addEventListener('click', fecharExclusao);
+buscar('#fechar-exclusao').addEventListener('click', fecharExclusao);
 exclusao.addEventListener('cancel', evento => {
   evento.preventDefault();
   fecharExclusao();

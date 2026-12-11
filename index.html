@@ -7,13 +7,13 @@
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="icon" href="data:,">
   <template id="shell-assets">
-    <link rel="stylesheet" href="styles.css" integrity="sha256-mD30hupGi4IMI+xkBA3ZMqF1J4Cmd1krzuVPsX5CH5w=">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-yR9peEApOg8c0rRKsSvmo7ZM4+qrcZg51dsm32uUens=">
     <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
     <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU="></script>
     <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
     <script src="pptx.js" integrity="sha256-yp5n3nmchvA9p9sp5dsUX1qM7oIS3rbResRWm6S6O2M="></script>
     <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
-    <script src="app.js" integrity="sha256-3OSVMC9ASVdFMxc6gbuaX8wFdkFOyNIz5kaknqnJAIU="></script>
+    <script src="app.js" integrity="sha256-eGXcBgKMD/zITNLbbhopXv2wpEWaH55PZvMoy18PNkc="></script>
   </template>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
     <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="ae25be6dca07852df818fc01e281dce14847762599b2d96591b0ea907183fbe2">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="56baf71b42740cb19bda73d18a6e88256722ab81d5b4267dcd3596931541ce35">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
@@ -61,12 +61,15 @@
     </form>
   </main>
 
-  <dialog id="layer-dialog" aria-labelledby="layer-titulo">
-    <h2 id="layer-titulo">Adicionar slide</h2>
+  <dialog id="layer-dialog" closedby="closerequest" aria-labelledby="layer-titulo">
+    <header class="cabecalho-dialogo">
+      <h2 id="layer-titulo">Adicionar slide</h2>
+      <button id="fechar-layer" class="secundario" type="button" aria-label="Fechar editor do slide">×</button>
+    </header>
     <form id="layer-form" autocomplete="off" novalidate>
       <div class="corpo-editor">
         <div class="acoes ferramentas-editor">
-          <button id="adicionar-foto" class="secundario" type="button" aria-describedby="foto-ajuda erro-layer">Adicionar foto</button>
+          <button id="adicionar-foto" class="secundario" type="button" aria-describedby="foto-ajuda erro-layer" autofocus>Adicionar foto</button>
           <button id="adicionar-comentario" type="button" aria-describedby="fotos-contagem erro-layer">Adicionar comentário</button>
           <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
           <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
@@ -94,34 +97,6 @@
           <div id="previa-edicao"></div>
           <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
         </section>
-          <section id="editor-comentario" aria-labelledby="comentario-titulo" hidden>
-            <h3 id="comentario-titulo">Novo comentário</h3>
-            <div class="campo">
-              <label for="comentario-texto">Texto do comentário</label>
-              <textarea id="comentario-texto" rows="3" aria-describedby="comentario-status"></textarea>
-            </div>
-            <div class="acoes">
-              <label for="comentario-fonte">Fonte (pt)</label>
-              <input id="comentario-fonte" type="number" min="1" max="96" step="1" value="12" required aria-describedby="comentario-status">
-              <div id="comentario-alinhamento" class="acoes" role="group" aria-label="Alinhamento do comentário">
-                <button class="secundario" type="button" data-alinhamento="left" aria-label="Alinhar à esquerda" title="Alinhar à esquerda" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h9 M3 15h14 M3 20h9"/></svg></button>
-                <button class="secundario" type="button" data-alinhamento="center" aria-label="Centralizar" title="Centralizar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M6 10h8 M3 15h14 M6 20h8"/></svg></button>
-                <button class="secundario" type="button" data-alinhamento="right" aria-label="Alinhar à direita" title="Alinhar à direita" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M8 10h9 M3 15h14 M8 20h9"/></svg></button>
-                <button class="secundario" type="button" data-alinhamento="justify" aria-label="Justificar" title="Justificar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h14 M3 15h14 M3 20h14"/></svg></button>
-              </div>
-            </div>
-            <div class="acoes" role="group" aria-label="Largura do comentário">
-              <button id="diminuir-quadros" class="secundario" type="button" aria-label="Diminuir quadros" title="Diminuir quadros" aria-describedby="comentario-largura comentario-largura-status">−</button>
-              <span id="comentario-largura" role="status"></span>
-              <button id="aumentar-quadros" class="secundario" type="button" aria-label="Aumentar quadros" title="Aumentar quadros" aria-describedby="comentario-largura comentario-largura-status">+</button>
-            </div>
-            <p id="comentario-largura-status" class="apoio" role="status" aria-atomic="true"></p>
-            <p id="comentario-status" class="apoio" role="status" aria-atomic="true"></p>
-            <div class="acoes">
-              <button id="confirmar-comentario" type="button" disabled>Inserir comentário</button>
-              <button id="cancelar-comentario" class="secundario" type="button">Cancelar comentário</button>
-            </div>
-          </section>
       </div>
       <div class="acoes acoes-editor">
         <button id="salvar-layer" type="submit">Adicionar slide</button>
@@ -130,8 +105,50 @@
     </form>
   </dialog>
 
+  <dialog id="editor-comentario" closedby="any" aria-labelledby="comentario-titulo">
+    <header class="cabecalho-dialogo">
+      <h2 id="comentario-titulo">Novo comentário</h2>
+      <button id="cancelar-comentario" class="secundario" type="button" aria-label="Fechar editor de comentário">×</button>
+    </header>
+    <form id="comentario-form" autocomplete="off" novalidate>
+      <div class="corpo-comentario">
+        <label for="comentario-texto">Texto do comentário</label>
+        <textarea id="comentario-texto" rows="3" aria-describedby="comentario-status" autofocus></textarea>
+        <div class="formato-comentario">
+          <fieldset id="comentario-alinhamento">
+            <legend>Alinhamento</legend>
+            <div class="opcoes-alinhamento">
+              <label class="radio" title="Alinhar à esquerda"><input type="radio" name="alinhamento" value="left" aria-label="Alinhar à esquerda" checked><span><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h9 M3 15h14 M3 20h9"/></svg></span></label>
+              <label class="radio" title="Centralizar"><input type="radio" name="alinhamento" value="center" aria-label="Centralizar"><span><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M6 10h8 M3 15h14 M6 20h8"/></svg></span></label>
+              <label class="radio" title="Alinhar à direita"><input type="radio" name="alinhamento" value="right" aria-label="Alinhar à direita"><span><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M8 10h9 M3 15h14 M8 20h9"/></svg></span></label>
+              <label class="radio" title="Justificar"><input type="radio" name="alinhamento" value="justify" aria-label="Justificar"><span><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h14 M3 15h14 M3 20h14"/></svg></span></label>
+            </div>
+          </fieldset>
+          <div class="ajustes-comentario">
+            <div class="campo">
+              <label for="comentario-fonte">Fonte (pt)</label>
+              <input id="comentario-fonte" type="number" min="1" max="96" step="1" value="12" required aria-describedby="comentario-status">
+            </div>
+            <fieldset>
+              <legend>Quadros</legend>
+              <div class="controle-quadros">
+                <button id="diminuir-quadros" class="secundario" type="button" aria-label="Diminuir quadros" aria-describedby="comentario-largura">−</button>
+                <span id="comentario-largura" role="status"></span>
+                <button id="aumentar-quadros" class="secundario" type="button" aria-label="Aumentar quadros" aria-describedby="comentario-largura">+</button>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <p id="comentario-status" class="apoio" role="status" aria-atomic="true"></p>
+      </div>
+      <footer class="rodape-comentario">
+        <button id="confirmar-comentario" type="submit" disabled>Inserir comentário</button>
+      </footer>
+    </form>
+  </dialog>
+
   <dialog id="mover-dialog" closedby="any" aria-labelledby="mover-titulo">
-    <header class="cabecalho-mover">
+    <header class="cabecalho-dialogo">
       <h2 id="mover-titulo">Mover item</h2>
       <button id="cancelar-mover" class="secundario" type="button" aria-label="Fechar seleção de destino">×</button>
     </header>
@@ -145,8 +162,11 @@
     </form>
   </dialog>
 
-  <dialog id="excluir-dialog" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
-    <h2 id="excluir-titulo">Excluir slide?</h2>
+  <dialog id="excluir-dialog" closedby="closerequest" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
+    <header class="cabecalho-dialogo">
+      <h2 id="excluir-titulo">Excluir slide?</h2>
+      <button id="fechar-exclusao" class="secundario" type="button" aria-label="Fechar confirmação de exclusão">×</button>
+    </header>
     <p id="excluir-descricao">O slide sai da montagem. As fotos originais ficam onde estão.</p>
     <div class="acoes">
       <button id="cancelar-exclusao" class="secundario" type="button" autofocus>Cancelar</button>
