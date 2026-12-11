@@ -14,12 +14,20 @@ const contagemFotos = buscar('#fotos-contagem');
 const statusFotos = buscar('#fotos-status');
 const erroLayer = buscar('#erro-layer');
 const salvarLayer = buscar('#salvar-layer');
+const adicionarFoto = buscar('#adicionar-foto');
+const adicionarComentario = buscar('#adicionar-comentario');
+const editorComentario = buscar('#editor-comentario');
+const textoComentario = buscar('#comentario-texto');
+const tamanhoComentario = buscar('#comentario-fonte');
+const statusComentario = buscar('#comentario-status');
+const confirmarComentario = buscar('#confirmar-comentario');
+const botoesAlinhamento = [...buscar('#comentario-alinhamento').children];
 const exclusao = buscar('#excluir-dialog');
 const layers = [];
-const limiteFotos = 14;
 let proximoId = 1;
 let selecionada;
 let edicao;
+let comentario;
 let excluirId;
 
 function avisarAoSair(evento) {
@@ -28,7 +36,7 @@ function avisarAoSair(evento) {
 }
 
 function acompanharRascunho() {
-  const temRascunho = empresa.value || layers.length || (edicao && (tipo.value || place.value || edicao.leitura || edicao.fotos.length));
+  const temRascunho = empresa.value || layers.length || comentario?.texto || (edicao && (tipo.value || place.value || edicao.leitura || edicao.itens.length));
   if (temRascunho) window.addEventListener('beforeunload', avisarAoSair);
   else window.removeEventListener('beforeunload', avisarAoSair);
 }
@@ -59,7 +67,55 @@ async function lerFoto(arquivo) {
   return foto;
 }
 
-function montarPrevia(seletor) {
+function ordemGrade(itens) {
+  return itens.toSorted((a, b) => a.pos - b.pos);
+}
+
+function vagasGrade(itens) {
+  const ocupadas = new Set();
+  for (const { pos, largura } of itens) {
+    for (let i = 0; i < largura; i++) ocupadas.add(pos + i);
+  }
+  return Array.from({ length: limiteQuadros }, (_, pos) => pos).filter(pos => !ocupadas.has(pos));
+}
+
+function posicionarNaPrevia(elemento, pos, largura) {
+  const { x, y, cx, cy } = retanguloQuadro(pos, largura);
+  elemento.classList.add('previa-quadro');
+  elemento.dataset.pos = pos;
+  elemento.dataset.largura = largura;
+  elemento.style.left = `${x / larguraSlide * 100}%`;
+  elemento.style.top = `${y / alturaSlide * 100}%`;
+  elemento.style.width = `${cx / larguraSlide * 100}%`;
+  elemento.style.height = `${cy / alturaSlide * 100}%`;
+  return elemento;
+}
+
+function comentarioNaPrevia(item, emEdicao, invalido) {
+  const caixa = document.createElement('div');
+  caixa.className = 'previa-comentario';
+  caixa.dataset.tipo = 'comentario';
+  caixa.style.fontFamily = `${fonteComentario}, sans-serif`;
+  caixa.style.fontSize = `${item.fonte * emuPorPonto / larguraSlide * 100}cqw`;
+  caixa.style.padding = `${margemComentarioPt * emuPorPonto / larguraSlide * 100}cqw`;
+  caixa.style.lineHeight = entrelinhaComentario;
+  caixa.style.textAlign = item.alinhamento;
+  caixa.toggleAttribute('data-rascunho', emEdicao);
+  caixa.toggleAttribute('data-invalido', invalido);
+  if (!invalido) for (const linhas of comporComentario(item) || []) {
+    const paragrafo = document.createElement('p');
+    linhas.forEach((linha, i) => {
+      const trecho = document.createElement('span');
+      trecho.toggleAttribute('data-quebra', item.alinhamento === 'justify' && i < linhas.length - 1);
+      trecho.textContent = linha;
+      paragrafo.append(trecho);
+    });
+    caixa.append(paragrafo);
+  }
+  return caixa;
+}
+
+function montarPrevia(seletor, guias = false) {
   const painel = buscar(seletor);
   painel.append(buscar('#modelo-previa').content.cloneNode(true));
   const slide = painel.firstElementChild;
@@ -68,47 +124,62 @@ function montarPrevia(seletor) {
   const textoTipo = slide.querySelector('.previa-tipo');
   const local = slide.querySelector('.previa-localizacao');
   const galeria = slide.querySelector('.previa-fotos');
-  const semFoto = slide.querySelector('.previa-sem-foto');
   const total = slide.querySelector('.previa-total');
   const imagens = new Map();
-  let fotosAtuais;
+  let itensAtuais, rascunhoAtual;
   const ajustarLegenda = () => legenda.toggleAttribute('data-local-truncada', local.scrollWidth > local.clientWidth);
   new ResizeObserver(ajustarLegenda).observe(local);
 
-  return layer => {
+  return (layer, rascunho, invalido = false) => {
     painel.hidden = !layer;
-    const fotos = layer?.fotos;
-    if (fotos !== fotosAtuais) {
-      const exibidas = new Set(fotos);
+    const itens = layer?.itens;
+    if (itens !== itensAtuais || rascunho || rascunhoAtual) {
+      const exibidos = (itens || []).filter(item => !rascunho || item.pos !== rascunho.pos);
+      if (rascunho?.texto.trim()) exibidos.push(rascunho);
+      const exibidas = new Set(fotosDaGrade(exibidos).map(item => item.foto));
       for (const [foto, imagem] of imagens) {
         if (exibidas.has(foto)) continue;
         URL.revokeObjectURL(imagem.src);
         imagens.delete(foto);
       }
-      galeria.replaceChildren(...(fotos || []).map(foto => {
+      const quadros = ordemGrade(exibidos).map(item => {
+        const { foto, pos, largura } = item;
+        if (item.tipo === 'comentario') {
+          return posicionarNaPrevia(comentarioNaPrevia(item, item === rascunho, item === rascunho && invalido), pos, largura);
+        }
         if (!imagens.has(foto)) {
           const imagem = document.createElement('img');
           imagem.alt = foto.nome;
           imagem.draggable = false;
+          imagem.dataset.tipo = 'foto';
           imagem.src = URL.createObjectURL(foto.blob);
           imagens.set(foto, imagem);
         }
-        return imagens.get(foto);
-      }));
-      fotosAtuais = fotos;
+        return posicionarNaPrevia(imagens.get(foto), pos, largura);
+      });
+      if (guias && layer) for (const pos of vagasGrade(exibidos)) {
+        const vaga = document.createElement('span');
+        vaga.className = 'previa-vaga';
+        vaga.dataset.tipo = 'vaga';
+        vaga.setAttribute('aria-hidden', 'true');
+        vaga.textContent = pos % colunasGrade + 1;
+        quadros.push(posicionarNaPrevia(vaga, pos, 1));
+      }
+      galeria.replaceChildren(...quadros);
+      itensAtuais = itens;
+      rascunhoAtual = rascunho;
     }
-    semFoto.hidden = !!fotos?.length;
     slide.dataset.tipo = layer?.tipo || '';
     tipoLegivel.textContent = textoTipo.textContent = rotulos[layer?.tipo] || 'Classificação';
     localLegivel.textContent = local.textContent = layer?.localizacao || 'Localização';
-    totalLegivel.textContent = total.textContent = totalFotos(layer?.fotos || []);
+    totalLegivel.textContent = total.textContent = totalFotos(itens || []);
     ajustarLegenda();
     return imagens;
   };
 }
 
 const previaSalva = montarPrevia('#previa');
-const previaEdicao = montarPrevia('#previa-edicao');
+const previaEdicao = montarPrevia('#previa-edicao', true);
 const posicao = buscar('#posicao');
 const anterior = buscar('#anterior');
 const proxima = buscar('#proxima');
@@ -197,67 +268,189 @@ function moverLayer(id, destino, acao = 'selecionar') {
   buscar('#ordem-status').textContent = `Layer movida para a posição ${destino + 1} de ${layers.length}.`;
 }
 
+function atualizarAcoesEditor() {
+  adicionarFoto.disabled = !!comentario;
+  seletorFotos.disabled = !!comentario;
+  adicionarComentario.disabled = !!comentario || !!edicao.leitura || !vagasGrade(edicao.itens).length;
+  listaFotos.inert = !!comentario;
+  for (const botao of listaFotos.querySelectorAll('[data-acao="editar-comentario"]')) {
+    botao.setAttribute('aria-disabled', String(!!edicao.leitura));
+  }
+  if (comentario || edicao.leitura) salvarLayer.setAttribute('aria-disabled', 'true');
+  else salvarLayer.removeAttribute('aria-disabled');
+}
+
 function atualizarEdicao() {
-  const imagens = previaEdicao({ tipo: tipo.value, localizacao: place.value, fotos: edicao.fotos });
+  const { itens } = edicao;
+  const contagem = `${limiteQuadros - vagasGrade(itens).length} de ${limiteQuadros} quadros ocupados · ${totalFotos(itens)}`;
+  if (contagemFotos.textContent !== contagem) contagemFotos.textContent = contagem;
+  const imagens = previaEdicao({ tipo: tipo.value, localizacao: place.value, itens }, comentario, confirmarComentario.disabled);
   acompanharRascunho();
   return imagens;
 }
 
-function renderizarFotos() {
-  const imagens = atualizarEdicao();
-  listaFotos.replaceChildren(...edicao.fotos.map((foto, indice) => {
-    const item = document.createElement('li');
-    const miniatura = imagens.get(foto).cloneNode();
-    miniatura.alt = '';
-    const nome = document.createElement('span');
-    nome.className = 'nome-foto';
-    nome.textContent = foto.nome;
-    const acoes = document.createElement('div');
-    acoes.className = 'acoes';
-    for (const [acao, icone, passo] of [['Adiantar', '↑', -1], ['Atrasar', '↓', 1], ['Remover', '×', 0]]) {
-      const destino = indice + passo;
-      const botao = document.createElement('button');
-      botao.type = 'button';
-      botao.className = 'secundario';
-      botao.dataset.passo = passo;
-      botao.textContent = icone;
-      botao.setAttribute('aria-label', `${acao} foto ${indice + 1}: ${foto.nome}`);
-      botao.disabled = destino < 0 || destino >= edicao.fotos.length;
-      botao.addEventListener('click', () => {
-        if (passo) return moverFoto(indice, destino, passo);
-        edicao.fotos = edicao.fotos.filter((_, i) => i !== indice);
-        seletorFotos.removeAttribute('aria-invalid');
-        if (!edicao.leitura) erroLayer.textContent = '';
-        renderizarFotos();
-        statusFotos.textContent = `Foto removida da posição ${indice + 1}.`;
-        seletorFotos.focus();
-      });
-      acoes.append(botao);
-    }
-    item.append(criarAlca(), miniatura, nome, acoes);
-    return item;
-  }));
-  contagemFotos.textContent = `${edicao.fotos.length} de ${limiteFotos} fotos`;
+function botaoItem(rotulo, texto) {
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'secundario';
+  botao.textContent = texto;
+  botao.setAttribute('aria-label', rotulo);
+  return botao;
 }
 
-function focarFoto(foto, passo) {
-  const linha = listaFotos.children[edicao.fotos.indexOf(foto)];
-  (linha.querySelector(`[data-passo="${passo}"]:enabled`) || linha.querySelector('button:enabled')).focus();
+function renderizarItens() {
+  const imagens = atualizarEdicao();
+  const fotos = fotosDaGrade(edicao.itens);
+  listaFotos.replaceChildren(...edicao.itens.map(item => {
+    const linha = document.createElement('li');
+    linha.dataset.pos = item.pos;
+    linha.dataset.tipo = item.tipo;
+    const nome = document.createElement('span');
+    nome.className = 'nome-foto';
+    const lugar = document.createElement('span');
+    lugar.className = 'posicao-item';
+    const lugarCompleto = `linha ${Math.floor(item.pos / colunasGrade) + 1}, quadro ${item.pos % colunasGrade + 1}`;
+    lugar.textContent = lugarCompleto;
+    const descricao = document.createElement('div');
+    descricao.className = 'nome-item';
+    descricao.append(nome, lugar);
+    const acoes = document.createElement('div');
+    acoes.className = 'acoes';
+    let rotulo;
+    if (item.tipo === 'foto') {
+      const { foto } = item;
+      const indice = fotos.indexOf(item);
+      const miniatura = document.createElement('img');
+      miniatura.src = imagens.get(foto).src;
+      miniatura.alt = '';
+      miniatura.draggable = false;
+      nome.textContent = foto.nome;
+      rotulo = `foto ${indice + 1}: ${foto.nome}`;
+      for (const [acao, icone, passo] of [['Adiantar', '↑', -1], ['Atrasar', '↓', 1]]) {
+        const destino = fotos[indice + passo];
+        const botao = botaoItem(`${acao} ${rotulo}`, icone);
+        botao.dataset.passo = passo;
+        botao.disabled = !destino;
+        botao.addEventListener('click', () => moverFoto(item.pos, destino.pos, passo));
+        acoes.append(botao);
+      }
+      linha.append(criarAlca(), miniatura);
+    } else {
+      nome.textContent = `Comentário: ${item.texto.trim()}`;
+      rotulo = `comentário, ${lugarCompleto}`;
+      const editar = botaoItem(`Editar ${rotulo}`, 'Editar');
+      editar.dataset.acao = 'editar-comentario';
+      editar.addEventListener('click', () => abrirComentario(item));
+      acoes.append(editar);
+    }
+    const remover = botaoItem(`Remover ${rotulo}`, '×');
+    remover.dataset.passo = '0';
+    remover.addEventListener('click', () => {
+      edicao.itens = edicao.itens.filter(atual => atual !== item);
+      adicionarFoto.removeAttribute('aria-invalid');
+      if (!edicao.leitura) erroLayer.textContent = '';
+      renderizarItens();
+      statusFotos.textContent = `${item.tipo === 'foto' ? 'Foto removida' : 'Comentário removido'}: ${lugarCompleto}.`;
+      (item.tipo === 'foto' ? adicionarFoto : adicionarComentario).focus();
+    });
+    acoes.append(remover);
+    linha.append(descricao, acoes);
+    return linha;
+  }));
+  atualizarAcoesEditor();
+}
+
+function focarItem(pos, seletor) {
+  const linha = listaFotos.querySelector(`[data-pos="${pos}"]`);
+  (linha?.querySelector(`${seletor}:enabled`) || linha?.querySelector('button:enabled') || adicionarFoto).focus();
 }
 
 function moverFoto(origem, destino, passo) {
-  if (!edicao || origem === destino) return;
-  const fotos = [...edicao.fotos];
-  const [foto] = fotos.splice(origem, 1);
-  fotos.splice(destino, 0, foto);
-  edicao.fotos = fotos;
-  renderizarFotos();
-  focarFoto(foto, passo);
-  statusFotos.textContent = `Foto movida para a posição ${destino + 1} de ${fotos.length}.`;
+  if (!edicao || comentario || origem === destino) return;
+  const fotos = fotosDaGrade(edicao.itens);
+  const de = fotos.findIndex(foto => foto.pos === origem);
+  const para = fotos.findIndex(foto => foto.pos === destino);
+  if (de < 0 || para < 0) return;
+  const movidas = [...fotos];
+  movidas.splice(para, 0, ...movidas.splice(de, 1));
+  // Reordene só as posições que já têm foto; comentários e vagas não se movem.
+  edicao.itens = edicao.itens.map(item => item.tipo === 'foto' ? { ...movidas.shift(), pos: item.pos } : item);
+  renderizarItens();
+  focarItem(destino, `[data-passo="${passo}"]`);
+  statusFotos.textContent = `Foto movida para a posição ${para + 1} de ${fotos.length}.`;
 }
 
+function atualizarComentario() {
+  comentario.texto = textoComentario.value;
+  const fonteValida = tamanhoComentario.validity.valid;
+  if (fonteValida) comentario.fonte = tamanhoComentario.valueAsNumber;
+  const xmlInvalido = controleXml.test(comentario.texto);
+  const vazio = !comentario.texto.trim();
+  const estouro = fonteValida && !xmlInvalido && !vazio && !comporComentario(comentario);
+  statusComentario.textContent = xmlInvalido ? 'Remova caracteres de controle do comentário.'
+    : !fonteValida ? 'Digite um número inteiro de 1 a 96.'
+    : estouro ? 'O texto não cabe. Encurte o texto ou reduza a fonte.'
+    : vazio ? 'Digite um comentário para inseri-lo na grade.'
+    : 'O texto cabe no quadro.';
+  statusComentario.toggleAttribute('data-erro', xmlInvalido || !fonteValida || estouro);
+  textoComentario.setAttribute('aria-invalid', String(xmlInvalido || estouro));
+  tamanhoComentario.setAttribute('aria-invalid', String(!fonteValida));
+  confirmarComentario.disabled = xmlInvalido || vazio || !fonteValida || estouro;
+  for (const botao of botoesAlinhamento) botao.setAttribute('aria-pressed', String(botao.dataset.alinhamento === comentario.alinhamento));
+  atualizarEdicao();
+}
+
+function abrirComentario(item) {
+  if (!edicao || edicao.leitura || comentario) return;
+  const pos = item?.pos ?? vagasGrade(edicao.itens)[0];
+  if (pos === undefined) return;
+  comentario = item ? { ...item } : { pos, largura: 1, tipo: 'comentario', texto: '', fonte: 12, alinhamento: 'left' };
+  textoComentario.value = comentario.texto;
+  tamanhoComentario.value = comentario.fonte;
+  buscar('#comentario-titulo').textContent = item ? 'Editar comentário' : 'Novo comentário';
+  confirmarComentario.textContent = item ? 'Salvar comentário' : 'Inserir comentário';
+  editorComentario.hidden = false;
+  atualizarComentario();
+  atualizarAcoesEditor();
+  textoComentario.focus();
+}
+
+function encerrarComentario(salvar) {
+  if (!comentario || (salvar && confirmarComentario.disabled)) return;
+  const { pos } = comentario;
+  const existente = edicao.itens.some(item => item.pos === pos);
+  if (salvar) {
+    edicao.itens = ordemGrade([...edicao.itens.filter(item => item.pos !== pos), comentario]);
+    erroLayer.textContent = '';
+    adicionarComentario.removeAttribute('aria-invalid');
+  }
+  comentario = undefined;
+  textoComentario.value = '';
+  editorComentario.hidden = true;
+  renderizarItens();
+  if (salvar || existente) focarItem(pos, '[data-acao="editar-comentario"]');
+  else adicionarComentario.focus();
+}
+
+adicionarFoto.addEventListener('click', () => seletorFotos.click());
+adicionarComentario.addEventListener('click', () => abrirComentario());
+confirmarComentario.addEventListener('click', () => encerrarComentario(true));
+buscar('#cancelar-comentario').addEventListener('click', () => encerrarComentario(false));
+for (const botao of botoesAlinhamento) botao.addEventListener('click', () => {
+  comentario.alinhamento = botao.dataset.alinhamento;
+  atualizarComentario();
+});
+tamanhoComentario.addEventListener('wheel', evento => {
+  if (!comentario || document.activeElement !== tamanhoComentario || !evento.deltaY || evento.ctrlKey) return;
+  evento.preventDefault();
+  tamanhoComentario.value = comentario.fonte;
+  if (evento.deltaY < 0) tamanhoComentario.stepUp();
+  else tamanhoComentario.stepDown();
+  atualizarComentario();
+}, { passive: false });
+
 function abrirEditor(layer) {
-  edicao = { id: layer?.id, fotos: layer?.fotos || [], leitura: null };
+  edicao = { id: layer?.id, itens: layer?.itens || [], leitura: null };
   formLayer.reset();
   tipo.value = layer?.tipo || '';
   place.value = layer?.localizacao || '';
@@ -265,15 +458,17 @@ function abrirEditor(layer) {
   erroLayer.textContent = '';
   buscar('#layer-titulo').textContent = layer ? 'Editar layer' : 'Adicionar slide';
   salvarLayer.textContent = layer ? 'Salvar alterações' : 'Adicionar layer';
-  salvarLayer.removeAttribute('aria-disabled');
   statusFotos.textContent = '';
-  renderizarFotos();
+  renderizarItens();
   editor.showModal();
 }
 
 function fecharEditor(id, acao) {
   editor.close();
   edicao = undefined;
+  comentario = undefined;
+  editorComentario.hidden = true;
+  statusComentario.textContent = '';
   formLayer.reset();
   listaFotos.replaceChildren();
   previaEdicao(null);
@@ -283,16 +478,21 @@ function fecharEditor(id, acao) {
 
 formLayer.addEventListener('input', evento => {
   if (!edicao || evento.target === seletorFotos) return;
+  if (evento.target === textoComentario || evento.target === tamanhoComentario) {
+    if (comentario) atualizarComentario();
+    return;
+  }
   formLayer.querySelectorAll('[aria-invalid]').forEach(campo => campo.removeAttribute('aria-invalid'));
   if (!edicao.leitura) erroLayer.textContent = '';
-  atualizarEdicao();
+  if (comentario) atualizarComentario();
+  else atualizarEdicao();
 });
 
 async function anexarLote(rascunho, arquivos) {
   if (edicao !== rascunho || !editor.open) return;
-  const vagas = limiteFotos - rascunho.fotos.length;
-  if (arquivos.length > vagas) {
-    return indicarErro(seletorFotos, erroLayer, `Lote não anexado: ${vagas === 1 ? 'resta 1 vaga' : `restam ${vagas} vagas`} neste slide. Selecione menos arquivos ou adicione outro slide.`);
+  const vagas = vagasGrade(rascunho.itens);
+  if (arquivos.length > vagas.length) {
+    return indicarErro(adicionarFoto, erroLayer, `Lote não anexado: ${vagas.length === 1 ? 'resta 1 vaga' : `restam ${vagas.length} vagas`} neste slide. Selecione menos arquivos ou adicione outro slide.`);
   }
   erroLayer.textContent = 'Lendo as fotos…';
   const fotos = [];
@@ -304,40 +504,41 @@ async function anexarLote(rascunho, arquivos) {
         const motivo = erro instanceof RangeError || erro?.name === 'JpegResourceError'
           ? 'excedeu os recursos disponíveis para a leitura'
           : 'não é um JPEG ou PNG válido';
-        indicarErro(seletorFotos, erroLayer, `Lote não anexado: “${arquivo.name}” ${motivo}. Selecione novamente sem esse arquivo.`);
+        indicarErro(adicionarFoto, erroLayer, `Lote não anexado: “${arquivo.name}” ${motivo}. Selecione novamente sem esse arquivo.`);
       }
       return;
     }
     if (edicao !== rascunho || !editor.open) return;
   }
-  const anteriores = rascunho.fotos;
+  const anteriores = rascunho.itens;
   const ativo = document.activeElement;
-  const foco = listaFotos.contains(ativo) && ativo.matches('button[data-passo]')
-    ? anteriores[[...listaFotos.children].indexOf(ativo.closest('li'))]
-    : undefined;
-  rascunho.fotos = [...anteriores, ...fotos];
+  const foco = listaFotos.contains(ativo) && ativo.matches('button') ? ativo.closest('li').dataset.pos : undefined;
+  const seletorFoco = ativo?.dataset.acao ? `[data-acao="${ativo.dataset.acao}"]` : `[data-passo="${ativo?.dataset.passo}"]`;
+  const adicoes = fotos.map((foto, i) => ({ tipo: 'foto', foto, pos: vagas[i], largura: 1 }));
+  rascunho.itens = ordemGrade([...anteriores, ...adicoes]);
   try {
-    renderizarFotos();
+    renderizarItens();
   } catch (erro) {
-    rascunho.fotos = anteriores;
-    renderizarFotos();
+    rascunho.itens = anteriores;
+    renderizarItens();
     throw erro;
   }
-  seletorFotos.removeAttribute('aria-invalid');
+  adicionarFoto.removeAttribute('aria-invalid');
+  adicionarComentario.removeAttribute('aria-invalid');
   erroLayer.textContent = '';
-  if (foco) focarFoto(foco, ativo.dataset.passo);
+  if (foco !== undefined) focarItem(foco, seletorFoco);
 }
 
 seletorFotos.addEventListener('change', async () => {
   const arquivos = [...seletorFotos.files];
   seletorFotos.value = '';
-  if (!edicao || !arquivos.length) return;
+  if (!edicao || comentario || !arquivos.length) return;
   const rascunho = edicao;
   const leitura = Promise.resolve(rascunho.leitura).then(() => anexarLote(rascunho, arquivos)).catch(() => {
     if (edicao === rascunho && editor.open) erroLayer.textContent = 'Lote não anexado. Selecione novamente as fotos.';
   });
   rascunho.leitura = leitura;
-  salvarLayer.setAttribute('aria-disabled', 'true');
+  atualizarAcoesEditor();
   acompanharRascunho();
   try {
     await leitura;
@@ -345,7 +546,7 @@ seletorFotos.addEventListener('change', async () => {
     if (rascunho.leitura === leitura) {
       rascunho.leitura = null;
       if (edicao === rascunho && editor.open) {
-        salvarLayer.removeAttribute('aria-disabled');
+        atualizarAcoesEditor();
         acompanharRascunho();
       }
     }
@@ -354,15 +555,15 @@ seletorFotos.addEventListener('change', async () => {
 
 formLayer.addEventListener('submit', evento => {
   evento.preventDefault();
-  if (!edicao || edicao.leitura) return;
+  if (!edicao || edicao.leitura || comentario) return;
   const localizacao = place.value.trim();
   if (!tipo.value) return indicarErro(tipo[0], erroLayer, 'Escolha a classificação.');
   if (!localizacao) return indicarErro(place, erroLayer, 'Informe a localização.');
   if (controleXml.test(localizacao)) return indicarErro(place, erroLayer, 'Remova caracteres de controle da localização.');
-  if (!edicao.fotos.length) return indicarErro(seletorFotos, erroLayer, 'Selecione pelo menos uma foto JPEG ou PNG.');
+  if (!edicao.itens.length) return indicarErro(adicionarComentario, erroLayer, 'Adicione pelo menos uma foto ou um comentário.');
 
   const id = edicao.id ?? proximoId++;
-  const layer = { id, tipo: tipo.value, localizacao, fotos: edicao.fotos };
+  const layer = { id, tipo: tipo.value, localizacao, itens: edicao.itens };
   const indice = layers.findIndex(atual => atual.id === id);
   if (indice === -1) layers.push(layer);
   else layers[indice] = layer;
@@ -378,7 +579,8 @@ function cancelarEdicao() { fecharEditor(edicao.id, 'editar'); }
 buscar('#cancelar-layer').addEventListener('click', cancelarEdicao);
 editor.addEventListener('cancel', evento => {
   evento.preventDefault();
-  cancelarEdicao();
+  if (comentario) encerrarComentario(false);
+  else cancelarEdicao();
 });
 
 lista.addEventListener('click', evento => {
@@ -419,7 +621,7 @@ buscar('#confirmar-exclusao').addEventListener('click', () => {
   acompanharRascunho();
 });
 
-function habilitarArraste(listaOrdenavel, mover) {
+function habilitarArraste(listaOrdenavel, mover, aceitaDestino = () => true) {
   let origem = null;
   const limpar = () => listaOrdenavel.querySelector('.destino')?.classList.remove('destino');
   listaOrdenavel.addEventListener('dragstart', evento => {
@@ -431,9 +633,10 @@ function habilitarArraste(listaOrdenavel, mover) {
   listaOrdenavel.addEventListener('dragover', evento => {
     const linha = evento.target.closest('li');
     if (!listaOrdenavel.contains(origem) || !linha) return;
+    limpar();
+    if (!aceitaDestino(linha)) return;
     evento.preventDefault();
     evento.dataTransfer.dropEffect = 'move';
-    limpar();
     if (linha !== origem) linha.classList.add('destino');
   });
   listaOrdenavel.addEventListener('dragleave', evento => {
@@ -442,7 +645,7 @@ function habilitarArraste(listaOrdenavel, mover) {
   });
   listaOrdenavel.addEventListener('drop', evento => {
     const linha = evento.target.closest('li');
-    if (!listaOrdenavel.contains(origem) || !linha) return;
+    if (!listaOrdenavel.contains(origem) || !linha || !aceitaDestino(linha)) return;
     evento.preventDefault();
     const linhas = [...listaOrdenavel.children];
     const de = linhas.indexOf(origem);
@@ -454,7 +657,8 @@ function habilitarArraste(listaOrdenavel, mover) {
 }
 
 habilitarArraste(lista, (origem, destino) => moverLayer(layers[origem].id, destino));
-habilitarArraste(listaFotos, moverFoto);
+habilitarArraste(listaFotos, (origem, destino) => moverFoto(edicao.itens[origem].pos, edicao.itens[destino].pos),
+  linha => !comentario && linha.dataset.tipo === 'foto');
 anterior.addEventListener('click', () => navegar(-1));
 proxima.addEventListener('click', () => navegar(1));
 

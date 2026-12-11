@@ -1,13 +1,13 @@
 # Fotos Alojamento
 
-Gere um registro fotográfico em PowerPoint no navegador. O aplicativo não envia a empresa, as localizações, as fotos nem o arquivo gerado.
+Gere um registro fotográfico em PowerPoint no navegador. O aplicativo não envia a empresa, as localizações, as fotos, os comentários nem o arquivo gerado.
 
 ## Montar uma apresentação
 
-1. Informe a **Empresa** e clique em **Adicionar slide**. Escolha **Conforme** ou **Não conforme**, preencha a **Localização** e anexe fotos JPEG ou PNG.
-2. Clique em **Adicionar layer**. Cada layer vira um slide com até 14 fotos. Novos anexos entram no fim da lista; um lote inválido ou maior que as vagas não altera os anexos anteriores.
+1. Informe a **Empresa** e clique em **Adicionar slide**. Escolha **Conforme** ou **Não conforme**, preencha a **Localização** e use **Adicionar foto** (JPEG ou PNG), **Adicionar comentário** ou ambos. Escolha o alinhamento e a fonte do comentário antes de inseri-lo. O texto precisa caber no quadro para ser aceito.
+2. Clique em **Adicionar layer**. Cada layer vira um slide com até 14 quadros. Fotos e comentários entram na primeira vaga livre; remover um item não desloca os demais. Um lote inválido ou maior que as vagas não altera a grade.
 3. Edite ou reordene as layers e as fotos. Para mudar a ordem, arraste pela alça ou use os botões de ordem. Confira a sequência na **Prévia do PowerPoint**.
-4. Clique em **Gerar PowerPoint** e abra `alojamentos.pptx`. A capa usa a data local do clique e a logo da Vale encerra a apresentação.
+4. Clique em **Gerar PowerPoint** e abra `alojamentos.pptx`. Os comentários são editáveis no PowerPoint. A capa usa a data local do clique e a logo da Vale encerra a apresentação.
 
 ## Uso offline e privacidade
 
