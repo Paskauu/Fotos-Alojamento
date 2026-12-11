@@ -107,7 +107,15 @@ function comentarioNaPrevia(item, emEdicao, invalido) {
     linhas.forEach((linha, i) => {
       const trecho = document.createElement('span');
       trecho.toggleAttribute('data-quebra', item.alinhamento === 'justify' && i < linhas.length - 1);
-      trecho.textContent = linha;
+      // O PowerPoint preserva os espaços finais no texto, mas não os usa no alinhamento.
+      const visivel = linha.replace(/ +$/, '');
+      trecho.append(visivel);
+      if (visivel.length < linha.length) {
+        const espacosFinais = document.createElement('span');
+        espacosFinais.hidden = true;
+        espacosFinais.textContent = linha.slice(visivel.length);
+        trecho.append(espacosFinais);
+      }
       paragrafo.append(trecho);
     });
     caixa.append(paragrafo);
