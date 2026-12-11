@@ -391,3 +391,11 @@ dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .metadados-editor { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: .375rem; }
   #fotos-contagem { margin-inline-start: 0; }
 }
+@media (max-height: 35rem) {
+  #layer-dialog { padding-block: .5rem; }
+  .corpo-editor { gap: .375rem; }
+  .ferramentas-editor { padding-block: 0; }
+  .metadados-editor input[type="text"] { min-height: 2.25rem; padding-block: .25rem; }
+  .radio span { min-height: 2.125rem; }
+  #previa-edicao { width: min(100%, 51rem, max(15rem, calc((100dvh - 19rem) * 16 / 9))); }
+}

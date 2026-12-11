@@ -1,10 +1,10 @@
 'use strict';
 
 // Recalcule o token e as integridades com sync-shell.mjs ao alterar arquivos do shell.
-const VERSAO = '67212b002d18524c20d62a74e4f6b335cf3d863ad393178c0e03591bddc6e913';
+const VERSAO = 'ae25be6dca07852df818fc01e281dce14847762599b2d96591b0ea907183fbe2';
 const ARQUIVOS = {
-  'index.html': 'sha256-DNhB5tficmnA3H6KqoScJ+y6MCT1hBT3+kkX5CGYdyc=',
-  'styles.css': 'sha256-6RznGBmMgWMHp4XFotZiowDAxTW1LfG0lnPYbJ+ng3k=',
+  'index.html': 'sha256-WyayQ/Z67XuieVJgDBqZZzfF3RMrMPiPC3fmC+donmc=',
+  'styles.css': 'sha256-mD30hupGi4IMI+xkBA3ZMqF1J4Cmd1krzuVPsX5CH5w=',
   'vendor/fflate-0.8.2.umd.js': 'sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8=',
   'vendor/jpeg-js-0.4.4.js': 'sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU=',
   'template/modelo.js': 'sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4=',
