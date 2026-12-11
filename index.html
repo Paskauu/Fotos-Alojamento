@@ -7,13 +7,13 @@
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="icon" href="data:,">
   <template id="shell-assets">
-    <link rel="stylesheet" href="styles.css" integrity="sha256-pCWd2YLu+hXdY1N3CH4q7UpXyWjeJ3WtXdyN7Pu4WiA=">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-6RznGBmMgWMHp4XFotZiowDAxTW1LfG0lnPYbJ+ng3k=">
     <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
     <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU="></script>
     <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
     <script src="pptx.js" integrity="sha256-yp5n3nmchvA9p9sp5dsUX1qM7oIS3rbResRWm6S6O2M="></script>
     <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
-    <script src="app.js" integrity="sha256-dwSntgTquY/WptFrcD8aJ5rWL3WW1X2aNean84GpvRw="></script>
+    <script src="app.js" integrity="sha256-3OSVMC9ASVdFMxc6gbuaX8wFdkFOyNIz5kaknqnJAIU="></script>
   </template>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
     <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="dcdf34380b6959f79f73dd99ea0d0d01700d435544af896210c124d511ed2736">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="67212b002d18524c20d62a74e4f6b335cf3d863ad393178c0e03591bddc6e913">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
@@ -34,17 +34,17 @@
       <div class="montagem">
         <section aria-labelledby="layers-titulo">
           <div class="acoes cabecalho-lista">
-            <h2 id="layers-titulo">Layers de slides</h2>
+            <h2 id="layers-titulo">Slides</h2>
             <button id="adicionar-slide" class="secundario" type="button">Adicionar slide</button>
           </div>
-          <p id="layers-vazio" class="vazio">Nenhuma layer adicionada</p>
+          <p id="layers-vazio" class="vazio">Nenhum slide adicionado</p>
           <p id="ordem-ajuda" class="apoio" hidden>Arraste pela alça ou use Subir e Descer para mudar a ordem.</p>
           <ol id="layers" aria-labelledby="layers-titulo" role="list"></ol>
           <p id="ordem-status" class="apoio" role="status" aria-atomic="true"></p>
         </section>
         <section class="painel-previa" aria-labelledby="previa-titulo">
           <h2 id="previa-titulo">Prévia do PowerPoint</h2>
-          <p id="previa-vazio" class="vazio">Adicione uma layer para ver a prévia do slide.</p>
+          <p id="previa-vazio" class="vazio">Adicione um slide para ver a prévia.</p>
           <div id="previa"></div>
           <div id="navegacao" class="acoes" hidden>
             <button id="anterior" class="secundario" type="button">Anterior</button>
@@ -64,29 +64,36 @@
   <dialog id="layer-dialog" aria-labelledby="layer-titulo">
     <h2 id="layer-titulo">Adicionar slide</h2>
     <form id="layer-form" autocomplete="off" novalidate>
-      <div class="montagem">
-        <div class="campos">
+      <div class="corpo-editor">
+        <div class="acoes ferramentas-editor">
+          <button id="adicionar-foto" class="secundario" type="button" aria-describedby="foto-ajuda erro-layer">Adicionar foto</button>
+          <button id="adicionar-comentario" type="button" aria-describedby="fotos-contagem erro-layer">Adicionar comentário</button>
+          <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+          <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
+          <span id="foto-ajuda" hidden>JPEG ou PNG. Fotos e comentários compartilham os 14 quadros do slide.</span>
+        </div>
+        <div class="metadados-editor">
           <fieldset aria-describedby="erro-layer">
             <legend>Classificação</legend>
-            <label class="radio" data-tipo="conforme"><input id="tipo-conforme" type="radio" name="tipo" value="conforme" required> Conforme</label>
-            <label class="radio" data-tipo="nao-conforme"><input id="tipo-nao-conforme" type="radio" name="tipo" value="nao-conforme" required> Não conforme</label>
+            <div class="segmentos">
+              <label class="radio" data-tipo="conforme"><input id="tipo-conforme" type="radio" name="tipo" value="conforme" required><span>Conforme</span></label>
+              <label class="radio" data-tipo="nao-conforme"><input id="tipo-nao-conforme" type="radio" name="tipo" value="nao-conforme" required><span>Não conforme</span></label>
+            </div>
           </fieldset>
           <div class="campo">
             <label for="localizacao">Localização</label>
             <input id="localizacao" name="place" type="text" required aria-describedby="erro-layer">
           </div>
-          <div class="campo">
-            <div class="acoes">
-              <button id="adicionar-foto" class="secundario" type="button" aria-describedby="foto-ajuda erro-layer">Adicionar foto</button>
-              <button id="adicionar-comentario" type="button" aria-describedby="fotos-contagem erro-layer">Adicionar comentário</button>
-              <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
-            </div>
-            <p id="foto-ajuda" class="apoio">JPEG ou PNG. Fotos e comentários compartilham os 14 quadros do slide.</p>
-            <p id="erro-layer" role="status" aria-atomic="true"></p>
-            <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
-            <ol id="fotos-lista" aria-label="Itens da grade" role="list"></ol>
-            <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
+        </div>
+        <p id="erro-layer" class="apoio" role="status" aria-atomic="true"></p>
+        <section class="painel-previa" aria-labelledby="previa-edicao-titulo">
+          <div class="cabecalho-previa-edicao">
+            <h3 id="previa-edicao-titulo">Prévia do slide</h3>
+            <p class="apoio">Arraste ou selecione um item para mover. Use ⋯ para editar ou remover.</p>
           </div>
+          <div id="previa-edicao"></div>
+          <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
+        </section>
           <section id="editor-comentario" aria-labelledby="comentario-titulo" hidden>
             <h3 id="comentario-titulo">Novo comentário</h3>
             <div class="campo">
@@ -115,26 +122,35 @@
               <button id="cancelar-comentario" class="secundario" type="button">Cancelar comentário</button>
             </div>
           </section>
-        </div>
-        <section class="painel-previa" aria-labelledby="previa-edicao-titulo">
-          <h3 id="previa-edicao-titulo">Prévia da layer</h3>
-          <div id="previa-edicao"></div>
-          <p class="apoio">A grade tem duas linhas de sete. As vagas não aparecem no PowerPoint.</p>
-        </section>
       </div>
       <div class="acoes acoes-editor">
-        <button id="salvar-layer" type="submit">Adicionar layer</button>
+        <button id="salvar-layer" type="submit">Adicionar slide</button>
         <button id="cancelar-layer" class="secundario" type="button">Cancelar</button>
       </div>
     </form>
   </dialog>
 
+  <dialog id="mover-dialog" closedby="any" aria-labelledby="mover-titulo">
+    <header class="cabecalho-mover">
+      <h2 id="mover-titulo">Mover item</h2>
+      <button id="cancelar-mover" class="secundario" type="button" aria-label="Fechar seleção de destino">×</button>
+    </header>
+    <form id="mover-form">
+      <p id="mover-origem"></p>
+      <div class="campo">
+        <label for="mover-destino">Posição de destino</label>
+        <select id="mover-destino" autofocus required></select>
+      </div>
+      <div class="acoes"><button id="confirmar-mover" type="submit" disabled>Mover</button></div>
+    </form>
+  </dialog>
+
   <dialog id="excluir-dialog" aria-labelledby="excluir-titulo" aria-describedby="excluir-descricao">
-    <h2 id="excluir-titulo">Excluir layer?</h2>
+    <h2 id="excluir-titulo">Excluir slide?</h2>
     <p id="excluir-descricao">O slide sai da montagem. As fotos originais ficam onde estão.</p>
     <div class="acoes">
       <button id="cancelar-exclusao" class="secundario" type="button" autofocus>Cancelar</button>
-      <button id="confirmar-exclusao" class="excluir" type="button">Excluir layer</button>
+      <button id="confirmar-exclusao" class="excluir" type="button">Excluir slide</button>
     </div>
   </dialog>
 
