@@ -18,6 +18,7 @@ const adicionarFoto = buscar('#adicionar-foto');
 const adicionarComentario = buscar('#adicionar-comentario');
 const editorComentario = buscar('#editor-comentario');
 const textoComentario = buscar('#comentario-texto');
+textoComentario.style.tabSize = `${tabulacaoComentarioEm}em`;
 const tamanhoComentario = buscar('#comentario-fonte');
 const statusComentario = buscar('#comentario-status');
 const confirmarComentario = buscar('#confirmar-comentario');
@@ -108,9 +109,18 @@ function comentarioNaPrevia(item, emEdicao, invalido) {
   caixa.style.padding = `${margemComentarioPt * emuPorPonto / larguraSlide * 100}cqw`;
   caixa.style.lineHeight = entrelinhaComentario;
   caixa.style.textAlign = item.alinhamento;
+  caixa.style.tabSize = `${tabulacaoComentarioEm}em`;
   caixa.toggleAttribute('data-rascunho', emEdicao);
   caixa.toggleAttribute('data-invalido', invalido);
-  if (!invalido) for (const linhas of comporComentario(item) || []) {
+  if (invalido) {
+    caixa.tabIndex = 0;
+    caixa.setAttribute('role', 'region');
+    caixa.setAttribute('aria-label', 'Prévia do comentário não confirmado');
+    caixa.setAttribute('aria-describedby', statusComentario.id);
+    caixa.textContent = item.texto;
+    return caixa;
+  }
+  for (const linhas of comporComentario(item) || []) {
     const paragrafo = document.createElement('p');
     linhas.forEach((linha, i) => {
       const trecho = document.createElement('span');
@@ -436,7 +446,7 @@ function renderizarItens() {
       if (!edicao.leitura) erroLayer.textContent = '';
       renderizarItens();
       statusFotos.textContent = `${item.tipo === 'foto' ? 'Foto removida' : 'Comentário removido'}: ${lugarCompleto}.`;
-      (item.tipo === 'foto' ? adicionarFoto : adicionarComentario).focus();
+      (item.tipo === 'foto' || adicionarComentario.disabled ? adicionarFoto : adicionarComentario).focus();
     });
     const mover = botaoItem(`Mover para outra posição: ${rotulo}`, 'Mover para');
     mover.dataset.acao = 'mover-item';

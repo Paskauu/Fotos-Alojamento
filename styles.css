@@ -210,7 +210,15 @@ li.destino { outline: 2px dashed var(--vale-verde); }
 .previa-comentario span { display: block; min-height: 1lh; }
 .previa-comentario [data-quebra] { white-space: pre-wrap; text-align-last: justify; }
 .previa-comentario[data-rascunho] { outline: 1px solid var(--vale-verde); }
-.previa-comentario[data-invalido] { outline: 1px solid var(--cereja); }
+.previa-comentario[data-invalido] {
+  outline: 1px solid var(--cereja);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.previa-comentario[data-invalido]:focus-visible { outline-width: 2px; outline-offset: 2px; }
 .slide-previa footer {
   position: absolute;
   inset: auto 0 0;

@@ -28,6 +28,7 @@ function retanguloQuadro(pos, largura = 1) {
 const fonteComentario = 'Arial';
 const margemComentarioPt = 4;
 const entrelinhaComentario = 1.3;
+const tabulacaoComentarioEm = 1.125;
 const alinhamentosComentario = { left: 'l', center: 'ctr', right: 'r', justify: 'just' };
 const grafemas = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 let medidorComentario;
@@ -40,17 +41,27 @@ function comporComentario({ texto, fonte, pos, largura }) {
   const limiteLinhas = Math.floor(alturaUtilPt / (fonte * entrelinhaComentario));
   const medidor = medidorComentario ??= document.createElement('canvas').getContext('2d');
   medidor.font = `${fonte}pt ${fonteComentario}`;
+  const passoTab = fonte * 4 / 3 * tabulacaoComentarioEm;
+  // CSS avança mais uma parada quando a próxima está a menos de 0.5ch.
+  const minimoTab = medidor.measureText('0').width / 2;
   const cabe = texto => {
-    const m = medidor.measureText(texto);
-    return Math.max(m.width, m.actualBoundingBoxRight) + Math.max(0, m.actualBoundingBoxLeft) <= larguraUtilPt * 4 / 3;
+    let largura = 0, direita = 0, esquerda = 0;
+    for (const [i, parte] of texto.split('\t').entries()) {
+      if (i) largura = Math.ceil((largura + minimoTab) / passoTab) * passoTab;
+      const m = medidor.measureText(parte);
+      direita = Math.max(direita, largura + m.actualBoundingBoxRight);
+      esquerda = Math.max(esquerda, m.actualBoundingBoxLeft - largura);
+      largura += m.width;
+    }
+    return Math.max(largura, direita) + esquerda <= larguraUtilPt * 4 / 3;
   };
 
   const paragrafos = [];
   let totalLinhas = 0;
-  for (const paragrafo of texto.replaceAll('\t', '    ').split('\n')) {
+  for (const paragrafo of texto.split('\n')) {
     const linhas = [];
     let linha = '';
-    for (const [trecho] of paragrafo.matchAll(/[^ ]+ *| +/gu)) {
+    for (const [trecho] of paragrafo.matchAll(/[^ \t]+[ \t]*|[ \t]+/gu)) {
       if (cabe(linha + trecho)) { linha += trecho; continue; }
       if (linha) {
         if (++totalLinhas >= limiteLinhas) return null;
@@ -220,6 +231,7 @@ function criarCaixaComentario(slide, item) {
   const posicao = item.pos + 1;
   const { x, y, cx, cy } = retanguloQuadro(item.pos, item.largura);
   const margem = margemComentarioPt * emuPorPonto;
+  const tabulacao = item.texto.includes('\t') ? { defTabSz: Math.round(item.fonte * tabulacaoComentarioEm * emuPorPonto) } : {};
   return p('sp', {},
     p('nvSpPr', {}, p('cNvPr', { id: 12 + 2 * item.pos, name: `Comentário ${posicao}` }),
       p('cNvSpPr', { txBox: '1' }), p('nvPr', {})),
@@ -227,7 +239,7 @@ function criarCaixaComentario(slide, item) {
       a('prstGeom', { prst: 'rect' }, a('avLst', {})), cor('FFFFFF'), a('ln', {}, a('noFill', {}))),
     p('txBody', {}, a('bodyPr', { wrap: 'square', anchor: 't', lIns: margem, rIns: margem, tIns: margem, bIns: margem }, a('noAutofit', {})),
       a('lstStyle', {}), ...paragrafos.map(linhas => a('p', {},
-        a('pPr', { algn: alinhamentosComentario[item.alinhamento] },
+        a('pPr', { algn: alinhamentosComentario[item.alinhamento], ...tabulacao },
           a('lnSpc', {}, a('spcPts', { val: Math.round(item.fonte * entrelinhaComentario * 100) })),
           a('spcBef', {}, a('spcPts', { val: 0 })), a('spcAft', {}, a('spcPts', { val: 0 })), fonte('defRPr')),
         ...linhas.flatMap((linha, i) => [
