@@ -7,13 +7,13 @@
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="icon" href="data:,">
   <template id="shell-assets">
-    <link rel="stylesheet" href="styles.css" integrity="sha256-2llv9qGLRHRI4HDb5Umox+/rFXG1H68wgP/DF0trnog=">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-pCWd2YLu+hXdY1N3CH4q7UpXyWjeJ3WtXdyN7Pu4WiA=">
     <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
     <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU="></script>
     <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
-    <script src="pptx.js" integrity="sha256-znJqWsUwsmFQnbEIm4orJ4Jj6W29TDp1vwmZvJR9hIM="></script>
+    <script src="pptx.js" integrity="sha256-yp5n3nmchvA9p9sp5dsUX1qM7oIS3rbResRWm6S6O2M="></script>
     <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
-    <script src="app.js" integrity="sha256-Y2m75GD7mW31XaQ30AVf9LdlIDGqiZSvRkJyYWe8x8I="></script>
+    <script src="app.js" integrity="sha256-dwSntgTquY/WptFrcD8aJ5rWL3WW1X2aNean84GpvRw="></script>
   </template>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
     <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="86373c805160ec62ede1c6414936a4b7321695e5207b7e64c01a43c0e39b5f2c">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="dcdf34380b6959f79f73dd99ea0d0d01700d435544af896210c124d511ed2736">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
@@ -76,18 +76,50 @@
             <input id="localizacao" name="place" type="text" required aria-describedby="erro-layer">
           </div>
           <div class="campo">
-            <label for="foto">Anexar fotos</label>
-            <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="foto-ajuda erro-layer">
-            <p id="foto-ajuda" class="apoio">Até 14 fotos JPEG ou PNG por slide. Para mais fotos, adicione outro slide.</p>
+            <div class="acoes">
+              <button id="adicionar-foto" class="secundario" type="button" aria-describedby="foto-ajuda erro-layer">Adicionar foto</button>
+              <button id="adicionar-comentario" type="button" aria-describedby="fotos-contagem erro-layer">Adicionar comentário</button>
+              <input id="foto" name="fotos" type="file" multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+            </div>
+            <p id="foto-ajuda" class="apoio">JPEG ou PNG. Fotos e comentários compartilham os 14 quadros do slide.</p>
             <p id="erro-layer" role="status" aria-atomic="true"></p>
             <p id="fotos-contagem" class="apoio" role="status" aria-atomic="true"></p>
-            <ol id="fotos-lista" aria-label="Fotos anexadas" role="list"></ol>
+            <ol id="fotos-lista" aria-label="Itens da grade" role="list"></ol>
             <p id="fotos-status" class="apoio" role="status" aria-atomic="true"></p>
           </div>
+          <section id="editor-comentario" aria-labelledby="comentario-titulo" hidden>
+            <h3 id="comentario-titulo">Novo comentário</h3>
+            <div class="campo">
+              <label for="comentario-texto">Texto do comentário</label>
+              <textarea id="comentario-texto" rows="3" aria-describedby="comentario-status"></textarea>
+            </div>
+            <div class="acoes">
+              <label for="comentario-fonte">Fonte (pt)</label>
+              <input id="comentario-fonte" type="number" min="1" max="96" step="1" value="12" required aria-describedby="comentario-status">
+              <div id="comentario-alinhamento" class="acoes" role="group" aria-label="Alinhamento do comentário">
+                <button class="secundario" type="button" data-alinhamento="left" aria-label="Alinhar à esquerda" title="Alinhar à esquerda" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h9 M3 15h14 M3 20h9"/></svg></button>
+                <button class="secundario" type="button" data-alinhamento="center" aria-label="Centralizar" title="Centralizar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M6 10h8 M3 15h14 M6 20h8"/></svg></button>
+                <button class="secundario" type="button" data-alinhamento="right" aria-label="Alinhar à direita" title="Alinhar à direita" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M8 10h9 M3 15h14 M8 20h9"/></svg></button>
+                <button class="secundario" type="button" data-alinhamento="justify" aria-label="Justificar" title="Justificar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h14 M3 15h14 M3 20h14"/></svg></button>
+              </div>
+            </div>
+            <div class="acoes" role="group" aria-label="Largura do comentário">
+              <button id="diminuir-quadros" class="secundario" type="button" aria-label="Diminuir quadros" title="Diminuir quadros" aria-describedby="comentario-largura comentario-largura-status">−</button>
+              <span id="comentario-largura" role="status"></span>
+              <button id="aumentar-quadros" class="secundario" type="button" aria-label="Aumentar quadros" title="Aumentar quadros" aria-describedby="comentario-largura comentario-largura-status">+</button>
+            </div>
+            <p id="comentario-largura-status" class="apoio" role="status" aria-atomic="true"></p>
+            <p id="comentario-status" class="apoio" role="status" aria-atomic="true"></p>
+            <div class="acoes">
+              <button id="confirmar-comentario" type="button" disabled>Inserir comentário</button>
+              <button id="cancelar-comentario" class="secundario" type="button">Cancelar comentário</button>
+            </div>
+          </section>
         </div>
         <section class="painel-previa" aria-labelledby="previa-edicao-titulo">
           <h3 id="previa-edicao-titulo">Prévia da layer</h3>
           <div id="previa-edicao"></div>
+          <p class="apoio">A grade tem duas linhas de sete. As vagas não aparecem no PowerPoint.</p>
         </section>
       </div>
       <div class="acoes acoes-editor">
@@ -113,10 +145,8 @@
         <p class="previa-tipo"></p>
         <p class="previa-localizacao"></p>
       </header>
-      <div class="previa-galeria">
-        <div class="previa-fotos"></div>
-        <p class="previa-sem-foto">Nenhuma foto selecionada</p>
-      </div>
+      <div class="previa-galeria" aria-hidden="true"></div>
+      <div class="previa-fotos"></div>
       <footer><span>DB-VGR</span><span class="previa-total"></span></footer>
     </div>
     <p class="previa-legenda" aria-hidden="true"><strong></strong><span></span><span></span></p>

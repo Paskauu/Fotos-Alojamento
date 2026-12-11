@@ -5,7 +5,85 @@ const apresentacao = 'http://schemas.openxmlformats.org/presentationml/2006/main
 const relacionamentosOffice = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const mimePowerPoint = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const rotulos = { 'conforme': 'Conformes', 'nao-conforme': 'Não conformes' };
-const totalFotos = fotos => `${fotos.length} ${fotos.length === 1 ? 'foto' : 'fotos'}`;
+const fotosDaGrade = itens => itens.filter(item => item.tipo === 'foto');
+const totalFotos = itens => {
+  const total = fotosDaGrade(itens).length;
+  return `${total} ${total === 1 ? 'foto' : 'fotos'}`;
+};
+
+const gradeX = [457200, 2078566, 3699933, 5321300, 6942666, 8564033, 10185400];
+const gradeY = [1701800, 3886200];
+const colunasGrade = gradeX.length;
+const limiteQuadros = colunasGrade * gradeY.length;
+const larguraSlide = 12192000;
+const alturaSlide = 6858000;
+const emuPorPonto = 12700;
+
+function retanguloQuadro(pos, largura = 1) {
+  const coluna = pos % colunasGrade;
+  const x = gradeX[coluna];
+  return { x, y: gradeY[Math.floor(pos / colunasGrade)], cx: gradeX[coluna + largura - 1] - x + 1549400, cy: 2065866 };
+}
+
+const fonteComentario = 'Arial';
+const margemComentarioPt = 4;
+const entrelinhaComentario = 1.3;
+const tabulacaoComentarioEm = 1.125;
+const alinhamentosComentario = { left: 'l', center: 'ctr', right: 'r', justify: 'just' };
+const grafemas = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+let medidorComentario;
+
+function comporComentario({ texto, fonte, pos, largura }) {
+  const { cx, cy } = retanguloQuadro(pos, largura);
+  // Reserve espaço para diferenças de métrica do Office; use as mesmas quebras na prévia e no arquivo.
+  const larguraUtilPt = cx / emuPorPonto - 2 * margemComentarioPt - 2;
+  const alturaUtilPt = cy / emuPorPonto - 2 * margemComentarioPt - 2;
+  const limiteLinhas = Math.floor(alturaUtilPt / (fonte * entrelinhaComentario));
+  const medidor = medidorComentario ??= document.createElement('canvas').getContext('2d');
+  medidor.font = `${fonte}pt ${fonteComentario}`;
+  const passoTab = fonte * 4 / 3 * tabulacaoComentarioEm;
+  // CSS avança mais uma parada quando a próxima está a menos de 0.5ch.
+  const minimoTab = medidor.measureText('0').width / 2;
+  const cabe = texto => {
+    let largura = 0, direita = 0, esquerda = 0;
+    for (const [i, parte] of texto.split('\t').entries()) {
+      if (i) largura = Math.ceil((largura + minimoTab) / passoTab) * passoTab;
+      const m = medidor.measureText(parte);
+      direita = Math.max(direita, largura + m.actualBoundingBoxRight);
+      esquerda = Math.max(esquerda, m.actualBoundingBoxLeft - largura);
+      largura += m.width;
+    }
+    return Math.max(largura, direita) + esquerda <= larguraUtilPt * 4 / 3;
+  };
+
+  const paragrafos = [];
+  let totalLinhas = 0;
+  for (const paragrafo of texto.split('\n')) {
+    const linhas = [];
+    let linha = '';
+    for (const [trecho] of paragrafo.matchAll(/[^ \t]+[ \t]*|[ \t]+/gu)) {
+      if (cabe(linha + trecho)) { linha += trecho; continue; }
+      if (linha) {
+        if (++totalLinhas >= limiteLinhas) return null;
+        linhas.push(linha);
+        linha = '';
+      }
+      if (cabe(trecho)) { linha = trecho; continue; }
+      for (const { segment } of grafemas.segment(trecho)) {
+        if (!cabe(linha + segment)) {
+          if (!linha || !cabe(segment) || ++totalLinhas >= limiteLinhas) return null;
+          linhas.push(linha);
+          linha = '';
+        }
+        linha += segment;
+      }
+    }
+    if (++totalLinhas > limiteLinhas) return null;
+    linhas.push(linha);
+    paragrafos.push(linhas);
+  }
+  return paragrafos;
+}
 
 function formatarDataLocal(data) {
   const doisDigitos = numero => String(numero).padStart(2, '0');
@@ -136,35 +214,66 @@ function encaixarFoto(imagem, foto, x, y, larguraQuadro, alturaQuadro) {
   tamanho.setAttribute('cy', altura);
 }
 
-function preencherGaleria(slide, relsSlide, fotos, numero, partes) {
-  const xs = [457200, 2078566, 3699933, 5321300, 6942666, 8564033, 10185400];
-  const ys = [1701800, 3886200];
+function criarCaixaComentario(slide, item) {
+  const paragrafos = comporComentario(item);
+  if (!paragrafos) throw new Error('O texto não cabe no quadro.');
+  function elemento(prefixo, nome, atributos, ...filhos) {
+    const node = slide.createElementNS(prefixo === 'p' ? apresentacao : desenho, `${prefixo}:${nome}`);
+    for (const [atributo, valor] of Object.entries(atributos)) node.setAttribute(atributo, valor);
+    node.append(...filhos);
+    return node;
+  }
+  const p = (nome, atributos, ...filhos) => elemento('p', nome, atributos, ...filhos);
+  const a = (nome, atributos, ...filhos) => elemento('a', nome, atributos, ...filhos);
+  const cor = val => a('solidFill', {}, a('srgbClr', { val }));
+  const fonte = tag => a(tag, { sz: item.fonte * 100, lang: 'pt-BR' }, cor('555555'),
+    ...['latin', 'ea', 'cs'].map(face => a(face, { typeface: fonteComentario })));
+  const posicao = item.pos + 1;
+  const { x, y, cx, cy } = retanguloQuadro(item.pos, item.largura);
+  const margem = margemComentarioPt * emuPorPonto;
+  const tabulacao = item.texto.includes('\t') ? { defTabSz: Math.round(item.fonte * tabulacaoComentarioEm * emuPorPonto) } : {};
+  return p('sp', {},
+    p('nvSpPr', {}, p('cNvPr', { id: 12 + 2 * item.pos, name: `Comentário ${posicao}` }),
+      p('cNvSpPr', { txBox: '1' }), p('nvPr', {})),
+    p('spPr', {}, a('xfrm', {}, a('off', { x, y }), a('ext', { cx, cy })),
+      a('prstGeom', { prst: 'rect' }, a('avLst', {})), cor('FFFFFF'), a('ln', {}, a('noFill', {}))),
+    p('txBody', {}, a('bodyPr', { wrap: 'square', anchor: 't', lIns: margem, rIns: margem, tIns: margem, bIns: margem }, a('noAutofit', {})),
+      a('lstStyle', {}), ...paragrafos.map(linhas => a('p', {},
+        a('pPr', { algn: alinhamentosComentario[item.alinhamento], ...tabulacao },
+          a('lnSpc', {}, a('spcPts', { val: Math.round(item.fonte * entrelinhaComentario * 100) })),
+          a('spcBef', {}, a('spcPts', { val: 0 })), a('spcAft', {}, a('spcPts', { val: 0 })), fonte('defRPr')),
+        ...linhas.flatMap((linha, i) => [
+          ...(i ? [a('br', {}, fonte('rPr'))] : []),
+          ...(linha ? [a('r', {}, fonte('rPr'), a('t', {}, linha))] : []),
+        ]), fonte('endParaRPr')))));
+}
+
+function preencherGaleria(slide, relsSlide, itens, numero, partes) {
   const propriedades = forma => forma.getElementsByTagNameNS(apresentacao, 'cNvPr')[0];
   const quadroOriginal = [...slide.getElementsByTagNameNS(apresentacao, 'sp')]
     .find(forma => propriedades(forma).getAttribute('name') === 'Quadro da foto');
   const imagemOriginal = slide.getElementsByTagNameNS(apresentacao, 'pic')[0];
   const relOriginal = relsSlide.querySelector('[Target="../media/image2.jpg"]');
-  const tamanhoQuadro = medida(quadroOriginal, 'ext');
-  const larguraQuadro = Number(tamanhoQuadro.getAttribute('cx'));
-  const alturaQuadro = Number(tamanhoQuadro.getAttribute('cy'));
-
-  fotos.forEach((foto, i) => {
+  for (const item of itens) {
+    if (item.tipo === 'comentario') {
+      imagemOriginal.before(criarCaixaComentario(slide, item));
+      continue;
+    }
+    const { foto, pos } = item;
     const quadro = quadroOriginal.cloneNode(true);
     const imagem = imagemOriginal.cloneNode(true);
     const rel = relOriginal.cloneNode(true);
-    const x = xs[i % xs.length];
-    const y = ys[Math.floor(i / xs.length)];
-
-    const posicao = i + 1;
+    const { x, y, cx, cy } = retanguloQuadro(pos);
+    const posicao = pos + 1;
     const idRel = `rIdFoto${posicao}`;
     const extensao = foto.formato === 'png' ? 'png' : 'jpg';
     const nomeFoto = `layer${numero}-foto${posicao}.${extensao}`;
 
     posicionar(quadro, x, y);
-    encaixarFoto(imagem, foto, x, y, larguraQuadro, alturaQuadro);
-    propriedades(quadro).setAttribute('id', 12 + 2 * i);
+    encaixarFoto(imagem, foto, x, y, cx, cy);
+    propriedades(quadro).setAttribute('id', 12 + 2 * pos);
     propriedades(quadro).setAttribute('name', `Quadro da foto ${posicao}`);
-    propriedades(imagem).setAttribute('id', 13 + 2 * i);
+    propriedades(imagem).setAttribute('id', 13 + 2 * pos);
     propriedades(imagem).setAttribute('name', `Foto ${posicao}`);
     imagem.getElementsByTagNameNS(desenho, 'blip')[0].setAttributeNS(relacionamentosOffice, 'r:embed', idRel);
     imagemOriginal.before(quadro, imagem);
@@ -173,7 +282,7 @@ function preencherGaleria(slide, relsSlide, fotos, numero, partes) {
     rel.setAttribute('Target', `../media/${nomeFoto}`);
     relsSlide.documentElement.append(rel);
     partes[`ppt/media/${nomeFoto}`] = [foto.bytes, { level: 0 }];
-  });
+  }
   quadroOriginal.remove();
   imagemOriginal.remove();
   relOriginal.remove();
@@ -183,7 +292,7 @@ function preencherSlideDeFotos(slide, layer) {
   preencherMarcadores(slide, {
     'Conformes': rotulos[layer.tipo],
     '{{LOCALIZACAO}}': layer.localizacao,
-    '{{TOTAL}}': totalFotos(layer.fotos),
+    '{{TOTAL}}': totalFotos(layer.itens),
   }, '{{LOCALIZACAO}}');
 
   if (layer.tipo === 'nao-conforme') {
@@ -258,7 +367,7 @@ function montarPowerPoint(empresa, data, layers) {
     const slide = modeloSlide.cloneNode(true);
     const relsSlide = modeloRels.cloneNode(true);
     preencherSlideDeFotos(slide, layer);
-    preencherGaleria(slide, relsSlide, layer.fotos, numero, partes);
+    preencherGaleria(slide, relsSlide, layer.itens, numero, partes);
     guardarXml(caminhoSlide, slide);
     guardarXml(`ppt/slides/_rels/${nomeSlide}.rels`, relsSlide);
   });

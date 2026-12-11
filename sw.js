@@ -1,16 +1,16 @@
 'use strict';
 
 // Recalcule o token e as integridades com sync-shell.mjs ao alterar arquivos do shell.
-const VERSAO = '86373c805160ec62ede1c6414936a4b7321695e5207b7e64c01a43c0e39b5f2c';
+const VERSAO = 'dcdf34380b6959f79f73dd99ea0d0d01700d435544af896210c124d511ed2736';
 const ARQUIVOS = {
-  'index.html': 'sha256-xUdXYtRr1epVbfQ8Ohhg34XxEqcMfA38Nzz0hMF08z0=',
-  'styles.css': 'sha256-2llv9qGLRHRI4HDb5Umox+/rFXG1H68wgP/DF0trnog=',
+  'index.html': 'sha256-pZMXdt5933WZZBFEMK5PIuWmBSsjjjbjgV5A2d4CI3w=',
+  'styles.css': 'sha256-pCWd2YLu+hXdY1N3CH4q7UpXyWjeJ3WtXdyN7Pu4WiA=',
   'vendor/fflate-0.8.2.umd.js': 'sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8=',
   'vendor/jpeg-js-0.4.4.js': 'sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU=',
   'template/modelo.js': 'sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4=',
-  'pptx.js': 'sha256-znJqWsUwsmFQnbEIm4orJ4Jj6W29TDp1vwmZvJR9hIM=',
+  'pptx.js': 'sha256-yp5n3nmchvA9p9sp5dsUX1qM7oIS3rbResRWm6S6O2M=',
   'offline.js': 'sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q=',
-  'app.js': 'sha256-Y2m75GD7mW31XaQ30AVf9LdlIDGqiZSvRkJyYWe8x8I=',
+  'app.js': 'sha256-dwSntgTquY/WptFrcD8aJ5rWL3WW1X2aNean84GpvRw=',
 };
 const escopo = self.registration.scope;
 const prefixo = `fotos-alojamento:${escopo}:`;
