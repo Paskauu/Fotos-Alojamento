@@ -21,6 +21,10 @@ const textoComentario = buscar('#comentario-texto');
 const tamanhoComentario = buscar('#comentario-fonte');
 const statusComentario = buscar('#comentario-status');
 const confirmarComentario = buscar('#confirmar-comentario');
+const diminuirQuadros = buscar('#diminuir-quadros');
+const aumentarQuadros = buscar('#aumentar-quadros');
+const larguraComentario = buscar('#comentario-largura');
+const statusLargura = buscar('#comentario-largura-status');
 const botoesAlinhamento = [...buscar('#comentario-alinhamento').children];
 const exclusao = buscar('#excluir-dialog');
 const layers = [];
@@ -70,6 +74,10 @@ async function lerFoto(arquivo) {
 function ordemGrade(itens) {
   return itens.toSorted((a, b) => a.pos - b.pos);
 }
+
+const rotuloLargura = largura => `${largura} ${largura === 1 ? 'quadro' : 'quadros'}`;
+const lugarNaGrade = pos => `linha ${Math.floor(pos / colunasGrade) + 1}, quadro ${pos % colunasGrade + 1}`;
+const acaoMover = '[data-acao="mover-item"]';
 
 function vagasGrade(itens) {
   const ocupadas = new Set();
@@ -281,9 +289,10 @@ function atualizarAcoesEditor() {
   seletorFotos.disabled = !!comentario;
   adicionarComentario.disabled = !!comentario || !!edicao.leitura || !vagasGrade(edicao.itens).length;
   listaFotos.inert = !!comentario;
-  for (const botao of listaFotos.querySelectorAll('[data-acao="editar-comentario"]')) {
+  for (const botao of listaFotos.querySelectorAll(`[data-acao="editar-comentario"], ${acaoMover}`)) {
     botao.setAttribute('aria-disabled', String(!!edicao.leitura));
   }
+  if (edicao.leitura) fecharMovimento();
   if (comentario || edicao.leitura) salvarLayer.setAttribute('aria-disabled', 'true');
   else salvarLayer.removeAttribute('aria-disabled');
 }
@@ -306,6 +315,74 @@ function botaoItem(rotulo, texto) {
   return botao;
 }
 
+function planoMovimento(item, pos) {
+  if (!Number.isInteger(pos) || pos < 0 || pos >= limiteQuadros || pos === item.pos ||
+      pos % colunasGrade + item.largura > colunasGrade) return;
+  const fim = pos + item.largura;
+  const deslocados = edicao.itens.filter(outro => outro !== item && outro.pos < fim && outro.pos + outro.largura > pos);
+  // Só o trecho da origem que o bloco deixou livre pode receber os itens deslocados.
+  let vaga = pos < item.pos ? Math.max(item.pos, fim) : item.pos;
+  const limite = pos > item.pos ? Math.min(item.pos + item.largura, pos) : item.pos + item.largura;
+  const posicoes = new Map([[item, pos]]);
+  for (const outro of deslocados) {
+    if (outro.pos < pos || outro.pos + outro.largura > fim || vaga + outro.largura > limite) return;
+    posicoes.set(outro, vaga);
+    vaga += outro.largura;
+  }
+  for (const [movido, destino] of posicoes) {
+    if (movido.tipo === 'comentario' && !comporComentario({ ...movido, pos: destino })) return;
+  }
+  return posicoes;
+}
+
+function fecharMovimento() {
+  const aberto = listaFotos.querySelector(`${acaoMover}[aria-expanded="true"]`);
+  if (!aberto) return;
+  const painel = aberto.closest('li').querySelector('.movimento-item');
+  if (painel.contains(document.activeElement)) aberto.focus();
+  painel.remove();
+  aberto.setAttribute('aria-expanded', 'false');
+}
+
+function abrirMovimento(item, linha, botao) {
+  if (edicao.leitura || comentario) return;
+  const jaAberto = botao.getAttribute('aria-expanded') === 'true';
+  fecharMovimento();
+  if (jaAberto) return;
+  const destinos = document.createElement('select');
+  destinos.dataset.acao = 'destino-item';
+  destinos.setAttribute('aria-label', 'Posição de destino');
+  destinos.add(new Option('Escolher posição', ''));
+  for (let pos = 0; pos < limiteQuadros; pos++) {
+    const plano = planoMovimento(item, pos);
+    if (plano) destinos.add(new Option(`${lugarNaGrade(pos)}${plano.size > 1 ? ' · trocar' : ''}`, pos));
+  }
+  if (destinos.options.length === 1) {
+    statusFotos.textContent = 'Nenhuma posição disponível para este item.';
+    return;
+  }
+  const mover = botaoItem('Confirmar movimento', 'Mover');
+  mover.dataset.acao = 'confirmar-movimento';
+  mover.disabled = true;
+  destinos.addEventListener('change', () => { mover.disabled = destinos.value === ''; });
+  mover.addEventListener('click', () => {
+    if (edicao.leitura || comentario || !edicao.itens.includes(item) || destinos.value === '') return;
+    const pos = Number(destinos.value);
+    const plano = planoMovimento(item, pos);
+    if (!plano) return;
+    edicao.itens = ordemGrade(edicao.itens.map(atual => plano.has(atual) ? { ...atual, pos: plano.get(atual) } : atual));
+    renderizarItens();
+    statusFotos.textContent = `${item.tipo === 'foto' ? 'Foto movida' : 'Comentário movido'} para ${lugarNaGrade(pos)}.`;
+    focarItem(pos, acaoMover);
+  });
+  const painel = document.createElement('div');
+  painel.className = 'acoes movimento-item';
+  painel.append(destinos, mover);
+  linha.append(painel);
+  botao.setAttribute('aria-expanded', 'true');
+  destinos.focus();
+}
+
 function renderizarItens() {
   const imagens = atualizarEdicao();
   const fotos = fotosDaGrade(edicao.itens);
@@ -317,8 +394,8 @@ function renderizarItens() {
     nome.className = 'nome-foto';
     const lugar = document.createElement('span');
     lugar.className = 'posicao-item';
-    const lugarCompleto = `linha ${Math.floor(item.pos / colunasGrade) + 1}, quadro ${item.pos % colunasGrade + 1}`;
-    lugar.textContent = lugarCompleto;
+    const lugarCompleto = lugarNaGrade(item.pos);
+    lugar.textContent = item.largura > 1 ? `${lugarCompleto} · ${rotuloLargura(item.largura)}` : lugarCompleto;
     const descricao = document.createElement('div');
     descricao.className = 'nome-item';
     descricao.append(nome, lugar);
@@ -361,7 +438,11 @@ function renderizarItens() {
       statusFotos.textContent = `${item.tipo === 'foto' ? 'Foto removida' : 'Comentário removido'}: ${lugarCompleto}.`;
       (item.tipo === 'foto' ? adicionarFoto : adicionarComentario).focus();
     });
-    acoes.append(remover);
+    const mover = botaoItem(`Mover para outra posição: ${rotulo}`, 'Mover para');
+    mover.dataset.acao = 'mover-item';
+    mover.setAttribute('aria-expanded', 'false');
+    mover.addEventListener('click', () => abrirMovimento(item, linha, mover));
+    acoes.append(mover, remover);
     linha.append(descricao, acoes);
     return linha;
   }));
@@ -388,6 +469,15 @@ function moverFoto(origem, destino, passo) {
   statusFotos.textContent = `Foto movida para a posição ${para + 1} de ${fotos.length}.`;
 }
 
+function bloqueioDaLargura({ pos, largura }) {
+  if (pos % colunasGrade + largura >= colunasGrade) return 'Limite: borda direita da linha.';
+  const proximo = pos + largura;
+  if (edicao.itens.some(item => item.pos !== pos && item.pos <= proximo && proximo < item.pos + item.largura)) {
+    return 'Limite: o quadro à direita está ocupado.';
+  }
+  return '';
+}
+
 function atualizarComentario() {
   comentario.texto = textoComentario.value;
   const fonteValida = tamanhoComentario.validity.valid;
@@ -397,13 +487,19 @@ function atualizarComentario() {
   const estouro = fonteValida && !xmlInvalido && !vazio && !comporComentario(comentario);
   statusComentario.textContent = xmlInvalido ? 'Remova caracteres de controle do comentário.'
     : !fonteValida ? 'Digite um número inteiro de 1 a 96.'
-    : estouro ? 'O texto não cabe. Encurte o texto ou reduza a fonte.'
+    : estouro ? 'O texto não cabe. Encurte o texto, reduza a fonte ou aumente os quadros.'
     : vazio ? 'Digite um comentário para inseri-lo na grade.'
-    : 'O texto cabe no quadro.';
+    : 'O texto cabe no espaço do comentário.';
   statusComentario.toggleAttribute('data-erro', xmlInvalido || !fonteValida || estouro);
   textoComentario.setAttribute('aria-invalid', String(xmlInvalido || estouro));
   tamanhoComentario.setAttribute('aria-invalid', String(!fonteValida));
   confirmarComentario.disabled = xmlInvalido || vazio || !fonteValida || estouro;
+  const limite = bloqueioDaLargura(comentario);
+  const largura = rotuloLargura(comentario.largura);
+  if (larguraComentario.textContent !== largura) larguraComentario.textContent = largura;
+  if (statusLargura.textContent !== limite) statusLargura.textContent = limite;
+  diminuirQuadros.setAttribute('aria-disabled', String(comentario.largura === 1));
+  aumentarQuadros.setAttribute('aria-disabled', String(!!limite));
   for (const botao of botoesAlinhamento) botao.setAttribute('aria-pressed', String(botao.dataset.alinhamento === comentario.alinhamento));
   atualizarEdicao();
 }
@@ -412,6 +508,7 @@ function abrirComentario(item) {
   if (!edicao || edicao.leitura || comentario) return;
   const pos = item?.pos ?? vagasGrade(edicao.itens)[0];
   if (pos === undefined) return;
+  fecharMovimento();
   comentario = item ? { ...item } : { pos, largura: 1, tipo: 'comentario', texto: '', fonte: 12, alinhamento: 'left' };
   textoComentario.value = comentario.texto;
   tamanhoComentario.value = comentario.fonte;
@@ -444,6 +541,11 @@ adicionarFoto.addEventListener('click', () => seletorFotos.click());
 adicionarComentario.addEventListener('click', () => abrirComentario());
 confirmarComentario.addEventListener('click', () => encerrarComentario(true));
 buscar('#cancelar-comentario').addEventListener('click', () => encerrarComentario(false));
+for (const [botao, passo] of [[diminuirQuadros, -1], [aumentarQuadros, 1]]) botao.addEventListener('click', () => {
+  if (!comentario || botao.getAttribute('aria-disabled') === 'true') return;
+  comentario.largura += passo;
+  atualizarComentario();
+});
 for (const botao of botoesAlinhamento) botao.addEventListener('click', () => {
   comentario.alinhamento = botao.dataset.alinhamento;
   atualizarComentario();
@@ -485,7 +587,7 @@ function fecharEditor(id, acao) {
 }
 
 formLayer.addEventListener('input', evento => {
-  if (!edicao || evento.target === seletorFotos) return;
+  if (!edicao || evento.target === seletorFotos || evento.target.matches('[data-acao="destino-item"]')) return;
   if (evento.target === textoComentario || evento.target === tamanhoComentario) {
     if (comentario) atualizarComentario();
     return;
@@ -588,6 +690,7 @@ buscar('#cancelar-layer').addEventListener('click', cancelarEdicao);
 editor.addEventListener('cancel', evento => {
   evento.preventDefault();
   if (comentario) encerrarComentario(false);
+  else if (listaFotos.querySelector(`${acaoMover}[aria-expanded="true"]`)) fecharMovimento();
   else cancelarEdicao();
 });
 

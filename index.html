@@ -7,13 +7,13 @@
   <title>Gerar PowerPoint | Fotos Alojamento</title>
   <link rel="icon" href="data:,">
   <template id="shell-assets">
-    <link rel="stylesheet" href="styles.css" integrity="sha256-4qklQY2VucyOA5ynfn+x8V/Edjnt2Fanhwcr1bOxpvA=">
+    <link rel="stylesheet" href="styles.css" integrity="sha256-AXNQJ4LDDPT/WyHtX3YtolqxMSSvxCORwXfMZPKJhgA=">
     <script src="vendor/fflate-0.8.2.umd.js" integrity="sha256-w7NPLp9edNTX1k4BysegwBlUxsQGQU1CGFx7U9aHXd8="></script>
     <script src="vendor/jpeg-js-0.4.4.js" integrity="sha256-cVFkkhgWVSUoADIZ/zFnnPV6zC7/WMFM7w46UpxJupU="></script>
     <script src="template/modelo.js" integrity="sha256-tAR1vd8Q4LUvdfMIBwrrMtNDzY8tMT+O/nWrryxSCg4="></script>
     <script src="pptx.js" integrity="sha256-7L2mZpRQ2Jtac4JSClvwCsB4p0kP3NLpvjqgbsSjVLE="></script>
     <script src="offline.js" integrity="sha256-p/v8PBUk+v2g9EP1ehaVaH2z2I5mOWppbv0Feo81t9Q="></script>
-    <script src="app.js" integrity="sha256-Jw0R4vAuW2HO0P7xx6J6bgQrucOdasavHh5Blhj7r24="></script>
+    <script src="app.js" integrity="sha256-E8dTOVH921dxdH0hNueCO3e8GmiFq4ljIxWwEMKP/TY="></script>
   </template>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <h1>Gerar PowerPoint</h1>
     <p>Monte os slides da vistoria e baixe o PowerPoint sem enviar seus dados.</p>
     <p id="shell-status" class="apoio" role="status">Se o aplicativo não abrir, reconecte-se e recarregue este endereço.</p>
-    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="9588958c14e8ad775cb66c3afeac8aab3f46c277d5b1ad83094e6a9c860e412f">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
+    <p id="offline-status" class="apoio" role="status" aria-atomic="true" hidden data-versao="4cbacaf5a5740e10014fc3370ef22cc068812ad5b5a548641054951766c0858d">Uso offline ainda não confirmado. Se o aviso persistir, reconecte-se e reabra este endereço no mesmo navegador e perfil.</p>
     <noscript><p>Ative o JavaScript no navegador para gerar o PowerPoint.</p></noscript>
     <form id="vistoria" autocomplete="off" novalidate hidden>
       <div class="campo campo-empresa">
@@ -103,6 +103,12 @@
                 <button class="secundario" type="button" data-alinhamento="justify" aria-label="Justificar" title="Justificar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M3 5h14 M3 10h14 M3 15h14 M3 20h14"/></svg></button>
               </div>
             </div>
+            <div class="acoes" role="group" aria-label="Largura do comentário">
+              <button id="diminuir-quadros" class="secundario" type="button" aria-label="Diminuir quadros" title="Diminuir quadros" aria-describedby="comentario-largura comentario-largura-status">−</button>
+              <span id="comentario-largura" role="status"></span>
+              <button id="aumentar-quadros" class="secundario" type="button" aria-label="Aumentar quadros" title="Aumentar quadros" aria-describedby="comentario-largura comentario-largura-status">+</button>
+            </div>
+            <p id="comentario-largura-status" class="apoio" role="status" aria-atomic="true"></p>
             <p id="comentario-status" class="apoio" role="status" aria-atomic="true"></p>
             <div class="acoes">
               <button id="confirmar-comentario" type="button" disabled>Inserir comentário</button>

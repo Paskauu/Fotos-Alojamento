@@ -133,7 +133,7 @@ li.destino { outline: 2px dashed var(--vale-verde); }
 
 #fotos-lista li {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: .25rem;
   padding: .25rem;
@@ -142,9 +142,10 @@ li.destino { outline: 2px dashed var(--vale-verde); }
 }
 #fotos-lista .alca { grid-row: auto; align-self: center; }
 #fotos-lista img { width: 2rem; height: 2rem; object-fit: contain; background: var(--vale-superficie); }
-#fotos-lista .acoes { gap: .25rem; }
+#fotos-lista .acoes { gap: .25rem; grid-column: 1 / -1; }
+#fotos-lista .movimento-item select { flex: 1 1 14rem; width: auto; }
 .nome-foto { font-size: .875rem; overflow-wrap: anywhere; }
-#fotos-lista [data-tipo="comentario"] { grid-template-columns: minmax(0, 1fr) auto; }
+#fotos-lista [data-tipo="comentario"] { grid-template-columns: minmax(0, 1fr); }
 .nome-item { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .posicao-item { font-size: .75rem; }
 #fotos-contagem { padding: .375rem .5rem; background: var(--vale-superficie); }
@@ -162,6 +163,7 @@ li.destino { outline: 2px dashed var(--vale-verde); }
 #comentario-alinhamento [aria-pressed="true"] { border-color: var(--vale-verde); background: var(--vale-superficie); color: var(--vale-verde); }
 #comentario-alinhamento svg { display: block; width: 1rem; margin: auto; stroke: currentColor; stroke-width: 1.6; }
 #comentario-status[data-erro] { color: var(--cereja); }
+#comentario-largura-status:empty { display: none; }
 
 #previa, #previa-edicao { container-type: inline-size; }
 .previa-legenda {
@@ -228,8 +230,8 @@ li.destino { outline: 2px dashed var(--vale-verde); }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 #status { flex: 1 1 15rem; }
 
-input, button, textarea { font: inherit; }
-input:not([type="radio"]), textarea {
+input, button, textarea, select { font: inherit; }
+input:not([type="radio"]), textarea, select {
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
@@ -271,9 +273,9 @@ button:is(:disabled, [aria-disabled="true"]) {
 }
 #layers .acoes button, #fotos-lista button { font-weight: 400; }
 #fotos-lista button { min-width: 2.75rem; font-size: 1rem; }
-#fotos-lista [data-acao="editar-comentario"] { font-size: .875rem; text-decoration: underline; }
+#fotos-lista :is([data-acao="editar-comentario"], [data-acao="mover-item"], [data-acao="confirmar-movimento"]) { font-size: .875rem; text-decoration: underline; }
 #layers [data-acao="excluir"], #fotos-lista [data-passo="0"] { color: var(--cereja); }
-#layers .acoes button:disabled, #fotos-lista button:disabled { color: #626f6c; }
+#layers .acoes button:disabled, #fotos-lista button:is(:disabled, [aria-disabled="true"]) { color: #626f6c; }
 button:hover:not(:disabled):not([aria-disabled="true"]) { text-decoration: underline; }
 
 :focus-visible, [aria-invalid="true"]:focus { outline: 2px solid var(--vale-verde); outline-offset: 2px; }
@@ -313,9 +315,4 @@ dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 @media (max-width: 760px) {
   .montagem { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   h1 { font-size: 1.75rem; }
-}
-
-@media (max-width: 352px) {
-  #fotos-lista li { grid-template-columns: auto auto minmax(0, 1fr); }
-  #fotos-lista [data-tipo="foto"] .acoes { grid-column: 2 / -1; }
 }

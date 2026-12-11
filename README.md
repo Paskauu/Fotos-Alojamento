@@ -4,9 +4,9 @@ Gere um registro fotográfico em PowerPoint no navegador. O aplicativo não envi
 
 ## Montar uma apresentação
 
-1. Informe a **Empresa** e clique em **Adicionar slide**. Escolha **Conforme** ou **Não conforme**, preencha a **Localização** e use **Adicionar foto** (JPEG ou PNG), **Adicionar comentário** ou ambos. Escolha o alinhamento e a fonte do comentário antes de inseri-lo. O texto precisa caber no quadro para ser aceito.
+1. Informe a **Empresa** e clique em **Adicionar slide**. Escolha **Conforme** ou **Não conforme**, preencha a **Localização** e use **Adicionar foto** (JPEG ou PNG), **Adicionar comentário** ou ambos. Escolha o alinhamento e a fonte do comentário. Use **−** e **+** para ajustar a largura, sem passar da borda ou ocupar um quadro usado. O texto precisa caber antes de confirmar.
 2. Clique em **Adicionar layer**. Cada layer vira um slide com até 14 quadros. Fotos e comentários entram na primeira vaga livre; remover um item não desloca os demais. Um lote inválido ou maior que as vagas não altera a grade.
-3. Edite ou reordene as layers e as fotos. Para mudar a ordem, arraste pela alça ou use os botões de ordem. Confira a sequência na **Prévia do PowerPoint**.
+3. Use **Mover para** em uma foto ou comentário para escolher outra linha e quadro. As trocas só aparecem quando todos os itens envolvidos cabem por inteiro. Para reordenar layers ou fotos, você também pode arrastar pela alça ou usar os botões de ordem. Confira o resultado na **Prévia do PowerPoint**.
 4. Clique em **Gerar PowerPoint** e abra `alojamentos.pptx`. Os comentários são editáveis no PowerPoint. A capa usa a data local do clique e a logo da Vale encerra a apresentação.
 
 ## Uso offline e privacidade
